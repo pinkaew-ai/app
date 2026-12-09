@@ -127,7 +127,7 @@
             </div>
             <div>
               <label>ลิงก์หน้าจอ Overlay สำหรับวางใน OBS / TikTok Live Studio</label>
-              <input type="text" id="overlayUrlBox" readonly value="http://127.0.0" />
+              <input type="text" id="overlayUrlBox" readonly value="https://github.io" />
               <div style="display:flex; gap:8px;">
                 <button class="btn b-soft" style="flex:1;" onclick="copyOverlayUrl()">📋 คัดลอกลิงก์จอไลฟ์</button>
                 <button class="btn b-primary" onclick="window.open('pinkaew-overlay.html', '_blank')">📺 เปิดหน้าต่างใหม่</button>
@@ -591,6 +591,10 @@
     function disconnectTikTokMock() {
       document.getElementById('liveConnStatus').innerText = "🔴 ยังไม่เชื่อม TikTok";
       document.getElementById('tiktokUserBadge').innerText = "👤 รอใส่ไอดีไลฟ์";
+    }
+    const _ovBox = document.getElementById('overlayUrlBox');
+    if (_ovBox && window.location.protocol.startsWith('http')) {
+      _ovBox.value = window.location.href.replace(/pinkaew-control\.html.*$/, 'pinkaew-overlay.html');
     }
 
     function copyOverlayUrl() {
