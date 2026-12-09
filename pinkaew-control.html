@@ -938,9 +938,7 @@
       playNextChunk(profile, isMale);
     }
 
-    let currentTtsAudio = null;
-
-     function playNextChunk(profile, isMale, retryCount = 0) {
+        function playNextChunk(profile, isMale, retryCount = 0) {
       if (speechQueue.length === 0) {
         isSpeakingQueue = false;
         return;
@@ -992,13 +990,6 @@
       window.speechSynthesis.getVoices();
       window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
-
-    // โหลดรายชื่อเสียงภาษาไทยล่วงหน้าทันทีที่เปิดหน้าเว็บ
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-    }
-
 
     function testVoice() {
       const type = document.getElementById('testPhraseSelect').value;
