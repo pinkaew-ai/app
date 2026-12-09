@@ -888,16 +888,30 @@
       document.getElementById('aiVoiceProfileBox').style.display = (owner === 'fortune_teller') ? 'none' : 'block';
     }
 
-       function speakText(text) {
-      if (!text || document.getElementById('voiceOwner').value === 'fortune_teller') return;
-      if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
+       let speechQueue = [];
+    let isSpeakingQueue = false;
 
-      const profile = document.getElementById('aiVoiceProfile').value;
+    function speakText(text) {
+      if (!text || document.getElementById('voiceOwner')?.value === 'fortune_teller') return;
+      if (!('speechSynthesis' in window)) return;
+
+      window.speechSynthesis.cancel();
+      speechQueue = [];
+      isSpeakingQueue = false;
+
+      const profile = document.getElementById('aiVoiceProfile')?.value || 'f10';
       const isMale = profile.startsWith('m');
 
-      // ปรับคำพูดและหางเสียงตามอายุและเพศของคาแรกเตอร์
-      let styledText = text;
+      let styledText = String(text)
+        .replace(/\(Tarot\)/gi, 'ไพ่ยิปซี')
+        .replace(/V8\s*Pro/gi, 'วีแปดโปร')
+        .replace(/AI/gi, 'เอไอ')
+        .replace(/VIP/gi, 'วีไอพี')
+        .replace(/[A-Za-z0-9_#-]+/g, ' ')
+        .replace(/[⚠️🔮✨🀄🎴🀅📍🔄⚡🕯👦🧑👨👴👧👩👵]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
       if (profile === 'm10') {
         styledText = styledText.replace(/สวัสดีครับ/g, 'สวัสดีฮะ').replace(/นะครับ/g, 'นะฮะ').replace(/ครับ/g, 'ฮะ');
       } else if (profile === 'f10') {
@@ -905,41 +919,70 @@
       } else if (profile === 'f18' || profile === 'f30') {
         styledText = styledText.replace(/สวัสดีครับ/g, 'สวัสดีค่ะ').replace(/นะครับ/g, 'นะคะ').replace(/ครับ/g, 'ค่ะ');
       } else if (profile === 'm50') {
-        styledText = "ขอครูบาอาจารย์เปิดทาง... " + styledText.replace(/ครับ/g, 'นะโยม').replace(/\.\.\./g, '... อืม... ');
+        styledText = "ขอครูบาอาจารย์เปิดทาง... " + styledText.replace(/ครับ/g, 'นะโยม');
       } else if (profile === 'f50') {
         styledText = "หลานเอ๊ย... " + styledText.replace(/สวัสดีครับ/g, 'สวัสดีจ้ะ').replace(/นะครับ/g, 'นะลูกนะ').replace(/ครับ/g, 'จ้ะ');
       }
 
-      const utter = new SpeechSynthesisUtterance(styledText);
+      const rawChunks = styledText.split(/(?:\.\.\.|…|\n|。)/).map(s => s.trim()).filter(Boolean);
+      rawChunks.forEach(chunk => {
+        if (chunk.length <= 130) {
+          speechQueue.push(chunk);
+        } else {
+          for (let i = 0; i < chunk.length; i += 130) {
+            speechQueue.push(chunk.slice(i, i + 130));
+          }
+        }
+      });
+
+      playNextChunk(profile, isMale);
+    }
+
+    function playNextChunk(profile, isMale) {
+      if (speechQueue.length === 0) {
+        isSpeakingQueue = false;
+        return;
+      }
+      isSpeakingQueue = true;
+      const chunk = speechQueue.shift();
+      const utter = new SpeechSynthesisUtterance(chunk);
       utter.lang = 'th-TH';
 
-      // เลือกเสียงผู้ชาย (Niwat) หรือ เสียงผู้หญิง (Premwadee) จากระบบ Windows/Edge/Chrome
-      const voices = window.speechSynthesis.getVoices().filter(v => v.lang.includes('th'));
-      if (voices.length > 0) {
-        const maleVoice = voices.find(v => /niwat|male|man|ชาย/i.test(v.name));
-        const femaleVoice = voices.find(v => /premwadee|female|woman|หญิง/i.test(v.name));
+      const thVoices = window.speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().includes('th'));
+      if (thVoices.length > 0) {
+        const maleVoice = thVoices.find(v => /niwat|male|man|ชาย/i.test(v.name));
+        const femaleVoice = thVoices.find(v => /premwadee|female|woman|หญิง/i.test(v.name));
         if (isMale && maleVoice) utter.voice = maleVoice;
         else if (!isMale && femaleVoice) utter.voice = femaleVoice;
-        else utter.voice = voices[0];
+        else utter.voice = thVoices[0];
       }
 
-      // ตั้งค่าความทุ้ม-แหลม (pitch) และความเร็ว (rate) ให้ต่างกันชัดเจน
       const presets = {
-        m10: { pitch: 1.55, rate: 1.12 },
-        m18: { pitch: 1.15, rate: 1.06 },
+        m10: { pitch: 1.55, rate: 1.10 },
+        m18: { pitch: 1.15, rate: 1.05 },
         m30: { pitch: 0.85, rate: 0.96 },
-        m50: { pitch: 0.62, rate: 0.82 },
-        f10: { pitch: 1.65, rate: 1.12 },
-        f18: { pitch: 1.28, rate: 1.05 },
+        m50: { pitch: 0.62, rate: 0.84 },
+        f10: { pitch: 1.65, rate: 1.10 },
+        f18: { pitch: 1.28, rate: 1.04 },
         f30: { pitch: 1.05, rate: 0.96 },
-        f50: { pitch: 0.72, rate: 0.84 }
+        f50: { pitch: 0.72, rate: 0.85 }
       };
 
       const cfg = presets[profile] || presets.f10;
       utter.pitch = cfg.pitch;
       utter.rate = cfg.rate;
+
+      utter.onend = () => playNextChunk(profile, isMale);
+      utter.onerror = () => playNextChunk(profile, isMale);
+
       window.speechSynthesis.speak(utter);
     }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
 
     // โหลดรายชื่อเสียงภาษาไทยล่วงหน้าทันทีที่เปิดหน้าเว็บ
     if ('speechSynthesis' in window) {
