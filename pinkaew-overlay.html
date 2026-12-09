@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>น้องปิ่นแก้ว AI - Live Overlay (Pro SaaS)</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root {
+      --box-bg: rgba(255, 228, 238, 0.94); --box-border: #f497b6;
+      --pill-bg: rgba(89, 28, 56, 0.88); --title-gold: #ffe082;
+      --text-dark: #4a152b; --accent: #b82962;
+    }
+    .pastel-lavender {
+      --box-bg: rgba(237, 233, 254, 0.94); --box-border: #c4b5fd;
+      --pill-bg: rgba(46, 16, 101, 0.88); --title-gold: #ddd6fe;
+      --text-dark: #2e1065; --accent: #6d28d9;
+    }
+    .pastel-mint {
+      --box-bg: rgba(209, 250, 229, 0.94); --box-border: #6ee7b7;
+      --pill-bg: rgba(6, 78, 59, 0.88); --title-gold: #a7f3d0;
+      --text-dark: #064e3b; --accent: #047857;
+    }
+    .pastel-sky {
+      --box-bg: rgba(224, 242, 254, 0.94); --box-border: #7dd3fc;
+      --pill-bg: rgba(12, 74, 110, 0.88); --title-gold: #bae6fd;
+      --text-dark: #0c4a6e; --accent: #0369a1;
+    }
+    .pastel-cream {
+      --box-bg: rgba(254, 243, 199, 0.94); --box-border: #fcd34d;
+      --pill-bg: rgba(120, 53, 15, 0.88); --title-gold: #fde68a;
+      --text-dark: #78350f; --accent: #b45309;
+    }
+    .pastel-peach {
+      --box-bg: rgba(255, 237, 213, 0.94); --box-border: #fdba74;
+      --pill-bg: rgba(124, 45, 18, 0.88); --title-gold: #fed7aa;
+      --text-dark: #7c2d12; --accent: #c2410c;
+    }
+    .pastel-rose {
+      --box-bg: rgba(255, 228, 230, 0.94); --box-border: #fda4af;
+      --pill-bg: rgba(136, 19, 55, 0.88); --title-gold: #fecdd3;
+      --text-dark: #881337; --accent: #be123c;
+    }
+    .pastel-aqua {
+      --box-bg: rgba(204, 251, 241, 0.94); --box-border: #5eead4;
+      --pill-bg: rgba(19, 78, 74, 0.88); --title-gold: #99f6e4;
+      --text-dark: #134e4a; --accent: #0f766e;
+    }
+    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw; height: 100vh; background: transparent;
+      overflow: hidden; color: #fff;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 1.2vh 1.8vw;
+    }
+
+    .top-bar {
+      background: var(--box-bg); border: 2px solid var(--box-border);
+      border-radius: 16px; padding: 0.8vh 1.5vw; flex-shrink: 0;
+      display: flex; justify-content: space-between; align-items: center;
+      color: var(--text-dark); box-shadow: 0 4px 15px rgba(0,0,0,0.18);
+    }
+    .cust-info h1 { font-size: clamp(0.95rem, 1.9vh, 1.4rem); color: var(--accent); }
+    .cust-info p { font-size: clamp(0.75rem, 1.4vh, 1.05rem); color: var(--text-dark); font-weight: 600; }
+    .queue-badge {
+      background: rgba(255,255,255,0.88); border: 1.5px solid var(--box-border);
+      padding: 0.5vh 1.1vw; border-radius: 12px; text-align: right;
+      font-size: clamp(0.75rem, 1.35vh, 0.95rem); color: var(--text-dark);
+    }
+
+    /* ป้ายประกาศเด้งบนจอไลฟ์ */
+    .announce-banner {
+      display: none; position: fixed; top: 10.5vh; left: 50%; transform: translateX(-50%);
+      background: var(--accent); color: #ffffff; border: 2px solid #ffffff;
+      padding: 0.9vh 2vw; border-radius: 99px; font-weight: 700;
+      font-size: clamp(0.85rem, 1.65vh, 1.2rem); z-index: 50;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.35); white-space: nowrap;
+    }
+
+    .stage-area {
+      flex: 1; min-height: 0; width: 100%; position: relative;
+      display: flex; justify-content: center; align-items: center;
+    }
+
+    .layout-row { display: flex; justify-content: center; align-items: center; gap: 3.5vw; height: 92%; width: 100%; }
+    .layout-row .card-slot { height: 90%; max-height: 54vh; }
+
+    .layout-5-exact {
+      position: relative; width: min(85vw, 760px); height: 96%; max-height: 62vh;
+    }
+    .layout-5-exact .card-slot {
+      position: absolute; height: 42%; transform: translate(-50%, -50%);
+    }
+    .p5-1 { left: 50%; top: 50%; z-index: 3; }
+    .p5-2 { left: 26%; top: 75%; }
+    .p5-3 { left: 26%; top: 24%; }
+    .p5-4 { left: 74%; top: 75%; }
+    .p5-5 { left: 74%; top: 24%; }
+
+    .layout-bagua {
+      display: grid; grid-template-columns: repeat(3, auto); grid-template-rows: repeat(3, 1fr);
+      gap: 1vh 2.5vw; height: 96%; justify-content: center; align-items: center;
+    }
+    .layout-bagua .card-slot { height: 100%; max-height: 19.5vh; }
+    .layout-human13 {
+      position: relative; width: min(94vw, 920px); height: 98%; max-height: 64vh;
+    }
+    .layout-human13 .card-slot {
+      position: absolute; height: 26.5%; transform: translate(-50%, -50%);
+    }
+    .layout-human13 .pos-tag { font-size: clamp(0.55rem, 0.95vh, 0.72rem); padding: 1px 6px; }
+    .layout-human13 .card-title { font-size: clamp(0.62rem, 1.1vh, 0.82rem); padding: 1px 7px; }
+    .layout-human13 .card-sub { display: none; }
+
+    .h13-1  { left: 50%; top: 16%; }
+    .h13-6  { left: 38%; top: 14%; }
+    .h13-7  { left: 62%; top: 14%; }
+    .h13-8  { left: 17%; top: 27%; }
+    .h13-9  { left: 17%; top: 58%; }
+    .h13-10 { left: 83%; top: 27%; }
+    .h13-11 { left: 83%; top: 58%; }
+    .h13-2  { left: 35%; top: 39%; transform: translate(-50%, -50%) rotate(55deg) !important; }
+    .h13-3  { left: 65%; top: 39%; transform: translate(-50%, -50%) rotate(-55deg) !important; }
+    .h13-4  { left: 50%; top: 51%; transform: translate(-50%, -50%) rotate(90deg) !important; z-index: 4; }
+    .h13-5  { left: 50%; top: 79%; }
+    .h13-12 { left: 37%; top: 82%; }
+    .h13-13 { left: 63%; top: 82%; }
+    .h13-14 { left: 83%; top: 85%; }
+
+    .card-slot {
+      background: transparent; border: none; padding: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center;
+    }
+    .pos-tag {
+      background: var(--pill-bg); color: var(--title-gold); font-weight: 700;
+      font-size: clamp(0.68rem, 1.25vh, 0.9rem); padding: 2px 10px; border-radius: 99px;
+      margin-bottom: 4px; border: 1px solid var(--box-border);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.35); white-space: nowrap;
+    }
+    .card-img-wrap {
+      flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center;
+    }
+    .card-img-wrap img {
+      height: 100%; width: auto; max-width: 100%; object-fit: contain;
+      border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    }
+    .card-label-pill {
+      background: var(--pill-bg); border: 1px solid var(--box-border);
+      border-radius: 10px; padding: 2px 10px; margin-top: 5px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+    }
+    .card-title {
+      font-size: clamp(0.78rem, 1.45vh, 1.1rem); font-weight: 700; color: #ffffff;
+      white-space: nowrap;
+    }
+    .card-sub {
+      font-size: clamp(0.6rem, 1.05vh, 0.82rem); color: var(--title-gold);
+      white-space: nowrap;
+    }
+
+    .bottom-dock {
+      flex-shrink: 0; display: flex; align-items: flex-end; gap: 1.2vw;
+      max-height: 22vh; z-index: 10;
+    }
+    .mascot-box { height: 18.5vh; aspect-ratio: 1 / 1; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: center; }
+    .mascot-box img { width: 100%; height: 100%; object-fit: contain; border-radius: 16px; }
+    .remove-white-bg { mix-blend-mode: multiply; }
+    .prediction-box {
+      flex: 1; background: var(--box-bg); border: 2px solid var(--box-border);
+      border-radius: 16px; padding: 1vh 1.4vw; height: 18.5vh; overflow-y: auto;
+      color: var(--text-dark); box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+    .prediction-box h3 { color: var(--accent); font-size: clamp(0.9rem, 1.7vh, 1.2rem); margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .prediction-text { font-size: clamp(0.82rem, 1.55vh, 1.1rem); line-height: 1.42; color: var(--text-dark); font-weight: 500; }
+    .analysis-badge {
+      margin-top: 5px; padding: 3px 8px; border-radius: 6px;
+      background: rgba(255,255,255,0.85); border: 1px dashed var(--box-border);
+      color: var(--accent); font-size: clamp(0.7rem, 1.25vh, 0.85rem); font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="cust-info">
+      <h1 id="dispCust">🔮 รอเปิดไพ่พยากรณ์...</h1>
+      <p id="dispTopic">หัวข้อ: เตรียมพร้อมรับคำทำนาย</p>
+    </div>
+    <div class="queue-badge">
+      <div><span id="dispQStatus">🟢 เปิดรับคิว</span> | รอ: <b id="dispQCount" style="color:var(--accent);">0</b> คิว</div>
+      <div style="font-size:0.85em; opacity:0.85;">ถัดไป: <span id="dispNextQ">ว่าง</span></div>
+    </div>
+  </div>
+
+  <div class="announce-banner" id="announceBanner">📢 ข้อความประกาศ</div>
+
+  <div class="stage-area" id="stageArea"></div>
+
+  <div class="bottom-dock">
+    <div class="mascot-box">
+      <img src="assets/character/pinkaew_normal.png" id="mascotImg" alt="น้องปิ่นแก้ว" onerror="this.style.display='none'">
+    </div>
+    <div class="prediction-box" id="predictionBox">
+      <h3>
+        <span id="predHeader">✨ คำพยากรณ์จากน้องปิ่นแก้ว AI</span>
+        <small id="dispContactId" style="font-size:0.8em; opacity:0.85;">@ปิ่นแก้วดูดวง888</small>
+      </h3>
+      <div class="prediction-text" id="predText">พิมพ์คำถามและกดปุ่มเปิดไพ่จากหน้า Control Panel ได้เลยค่ะ...</div>
+      <div class="analysis-badge" id="analysisBadge" style="display:none;"></div>
+    </div>
+  </div>
+  <script>
+    const channel = new BroadcastChannel('pinkaew_live_channel');
+    let announceTimer = null;
+
+    const BAGUA_POSITIONS = [
+      { idx: 3, label: "4. ตะวันออกเฉียงใต้ (การเงิน)" },
+      { idx: 8, label: "9. ใต้ (โชคลาภ / ชื่อเสียง)" },
+      { idx: 1, label: "2. ตะวันตกเฉียงใต้ (ความรัก)" },
+      { idx: 2, label: "3. ตะวันออก (ครอบครัว/สุขภาพ)" },
+      { idx: 4, label: "5. ตรงกลาง (เจ้าชะตา)" },
+      { idx: 6, label: "7. ตะวันตก (บุตรบริวาร)" },
+      { idx: 7, label: "8. ตะวันออกเฉียงเหนือ (ปัญญา)" },
+      { idx: 0, label: "1. เหนือ (การงาน)" },
+      { idx: 5, label: "6. ตะวันตกเฉียงเหนือ (อุปถัมภ์)" }
+    ];
+
+    const HUMAN13_LABELS = [
+      "1. เจ้าชะตา (ม.ค.)",
+      "2. การงาน (มิ.ย.)",
+      "3. การเงิน (ส.ค.)",
+      "4. ความรัก (ก.ค.)",
+      "5. ล1 / สรุป (ธ.ค.)",
+      "6. ก.พ.",
+      "7. มี.ค.",
+      "8. อา / เม.ย.",
+      "9. จ / พ.ค.",
+      "10. ศ / ก.ย.",
+      "11. ส / ต.ค.",
+      "12. ล2 / สรุปงาน (พ.ย.)",
+      "13. ล3 / สรุปเงิน",
+      "14. เปิดพิเศษ 1 ใบ (ล4)"
+    ];
+
+    function createCardHTML(card, posLabel, extraClass = "") {
+      return `
+        <div class="card-slot ${extraClass}">
+          <div class="pos-tag">${posLabel}</div>
+          <div class="card-img-wrap">
+         <img src="assets/cards/${card.img}" style="${card.isReversed ? 'transform:rotate(180deg);' : ''}" onerror="this.src='assets/cards/tarot/back.png'" alt="${card.name}"></div>
+          <div class="card-label-pill">
+            <div class="card-title">${card.id}. ${card.name}</div>
+            <div class="card-sub">${card.alias}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCardsOnStage(data) {
+      const stage = document.getElementById('stageArea');
+      const cards = data.cards;
+      const count = data.count;
+      stage.innerHTML = '';
+
+      if (count === 5) {
+        const c5Labels = [
+          "1. เจ้าชะตา",
+          "2. ต้นเหตุสาเหตุที่ถามถึง",
+          "3. ปัญหาที่ซ่อนเร้นมอง",
+          "4. คำแนะนำทางออก",
+          "5. บทสรุป"
+        ];
+        let html = `<div class="layout-5-exact">`;
+        cards.forEach((c, i) => {
+          html += createCardHTML(c, c5Labels[i], `p5-${i + 1}`);
+        });
+        html += `</div>`;
+        stage.innerHTML = html;
+
+      } else if (count === 9) {
+        let html = `<div class="layout-bagua">`;
+        BAGUA_POSITIONS.forEach(pos => {
+          html += createCardHTML(cards[pos.idx], pos.label);
+        });
+        html += `</div>`;
+        stage.innerHTML = html;
+
+      } else if (count >= 13) {
+        let html = `<div class="layout-human13">`;
+        cards.forEach((c, i) => {
+          if (i < 14) {
+            html += createCardHTML(c, HUMAN13_LABELS[i], `h13-${i + 1}`);
+          }
+        });
+        html += `</div>`;
+        stage.innerHTML = html;
+
+      } else {
+        const labels = count === 2
+          ? ["ใบที่ 1 : สถานการณ์ / พื้นดวง", "ใบที่ 2 : คำตอบ / บทสรุป"]
+          : ["ใบที่ 1 : อดีต / ต้นเหตุ", "ใบที่ 2 : ปัจจุบัน / สถานการณ์", "ใบที่ 3 : อนาคต / บทสรุป"];
+        let html = `<div class="layout-row">`;
+        cards.forEach((c, i) => {
+          html += createCardHTML(c, labels[i] || `ใบที่ ${i + 1}`);
+        });
+        html += `</div>`;
+        stage.innerHTML = html;
+      }
+    }
+    function playSFX(name) {
+      const audio = new Audio(`assets/sounds/${name}.mp3`);
+      audio.volume = 0.85;
+      audio.play().catch(() => {});
+    }
+
+    channel.onmessage = (event) => {
+      const msg = event.data;
+      if (msg.pastelTheme !== undefined) document.body.className = msg.pastelTheme;
+      if (msg.queueCount !== undefined) {
+        document.getElementById('dispQCount').innerText = msg.queueCount;
+        document.getElementById('dispNextQ').innerText = msg.nextQueueName || "ว่าง";
+      }
+      if (msg.isAcceptingQueue !== undefined) {
+        document.getElementById('dispQStatus').innerText = msg.isAcceptingQueue ? "🟢 เปิดรับคิว" : "🔴 ปิดรับคิว";
+      }
+      if (msg.contactId !== undefined) {
+        document.getElementById('dispContactId').innerText = msg.contactId;
+      }
+      if (msg.mascotSrc) {
+        const mImg = document.getElementById('mascotImg');
+        mImg.src = msg.mascotSrc;
+        mImg.style.display = 'block';
+        mImg.className = msg.removeWhiteBg ? 'remove-white-bg' : '';
+      }
+
+      if (msg.type === 'PLAY_SFX') {
+        playSFX(msg.sfx);
+      } else if (msg.type === 'ANNOUNCE') {
+        const banner = document.getElementById('announceBanner');
+        banner.innerText = msg.text;
+        banner.style.display = 'block';
+        clearTimeout(announceTimer);
+        if (msg.duration > 0) {
+          announceTimer = setTimeout(() => { banner.style.display = 'none'; }, msg.duration * 1000);
+        }
+      } else if (msg.type === 'HIDE_ANNOUNCE') {
+        document.getElementById('announceBanner').style.display = 'none';
+      } else if (msg.type === 'RESET') {
+        document.getElementById('stageArea').innerHTML = '';
+        document.getElementById('dispCust').innerText = '🔮 รอเปิดไพ่พยากรณ์...';
+        document.getElementById('dispTopic').innerText = 'หัวข้อ: เตรียมพร้อมรับคำทำนาย';
+        document.getElementById('predictionBox').style.display = 'block';
+        document.getElementById('predText').innerText = 'กำลังเตรียมสำรับไพ่ใบใหม่ค่ะ...';
+        document.getElementById('analysisBadge').style.display = 'none';
+      } else if (msg.type === 'DRAW_CARDS') {
+        document.getElementById('dispCust').innerText = `คุณ ${msg.custName}`;
+        document.getElementById('dispTopic').innerText = `คำถาม: ${msg.custTopic}`;
+        renderCardsOnStage(msg);
+
+        const predBox = document.getElementById('predictionBox');
+        if (msg.predictMode === 'live') {
+          predBox.style.display = 'none';
+        } else {
+          predBox.style.display = 'block';
+          document.getElementById('predText').innerText = msg.predictionText;
+          const badge = document.getElementById('analysisBadge');
+          if (msg.analysis && msg.analysis.summaryPromptNote) {
+            badge.style.display = 'block';
+            badge.innerText = `⚡ วิเคราะห์พิเศษ: ${msg.analysis.summaryPromptNote}`;
+          } else {
+            badge.style.display = 'none';
+          }
+        }
+      }
+    };
+  </script>
+</body>
+</html>

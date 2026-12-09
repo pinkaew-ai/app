@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌸 น้องปิ่นแก้วพยากรณ์ V8 Pro — ระบบคุมไลฟ์ & ไพ่ตอง AI</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #fdf2f6;
+      --bg-card: #ffffff;
+      --bg-soft: #fce7ef;
+      --accent: #9d174d;
+      --accent-hover: #831843;
+      --border-soft: #f5c2d7;
+      --text-main: #4a152b;
+      --text-muted: #885469;
+      --danger: #dc2626;
+      --success: #059669;
+      --font-scale: 1;
+    }
+    body.large-font { --font-scale: 1.22; }
+    * { box-sizing: border-box; font-family: 'Prompt', sans-serif; }
+    body { margin: 0; padding: 12px; background: var(--bg-page); color: var(--text-main); font-size: calc(14px * var(--font-scale)); }
+
+    /* Header & Toolbar */
+    .top-header { background: var(--bg-card); border: 1.5px solid var(--border-soft); border-radius: 16px; padding: 10px 16px; margin-bottom: 10px; box-shadow: 0 3px 12px rgba(157,23,77,0.06); }
+    .brand-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .brand-title { font-size: calc(1.15rem * var(--font-scale)); font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .badge-pro { background: var(--accent); color: #fff; font-size: 0.7rem; padding: 2px 8px; border-radius: 99px; }
+    .status-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill { background: var(--bg-soft); border: 1px solid var(--border-soft); padding: 4px 10px; border-radius: 99px; font-size: calc(0.78rem * var(--font-scale)); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+
+    /* Main Workspace */
+    .workspace { display: grid; grid-template-columns: 175px 1fr; gap: 12px; align-items: start; }
+    @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; } }
+
+    /* Sidebar Navigation */
+    .sidebar { background: var(--bg-card); border: 1.5px solid var(--border-soft); border-radius: 16px; padding: 8px; display: flex; flex-direction: column; gap: 5px; position: sticky; top: 10px; }
+    .nav-btn { width: 100%; text-align: left; background: #fff; border: 1px solid var(--border-soft); color: var(--text-main); padding: 9px 12px; border-radius: 11px; font-size: calc(0.85rem * var(--font-scale)); font-weight: 600; cursor: pointer; transition: 0.15s; display: flex; align-items: center; gap: 8px; }
+    .nav-btn:hover { background: var(--bg-soft); }
+    .nav-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 3px 10px rgba(157,23,77,0.22); }
+
+    /* Tab Panels & Cards */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card { background: var(--bg-card); border: 1.5px solid var(--border-soft); border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.03); }
+    .card h3 { margin: 0 0 10px 0; font-size: calc(0.98rem * var(--font-scale)); color: var(--accent); border-bottom: 1px dashed var(--border-soft); padding-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* Form Controls & Buttons */
+    label { display: block; font-size: calc(0.8rem * var(--font-scale)); font-weight: 600; margin-bottom: 4px; color: var(--text-main); }
+    input, select, textarea { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--border-soft); font-size: calc(0.84rem * var(--font-scale)); margin-bottom: 8px; outline: none; background: #fff; color: var(--text-main); }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .btn { border: none; border-radius: 10px; padding: 8px 12px; font-size: calc(0.84rem * var(--font-scale)); font-weight: 600; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+    .btn:active { transform: scale(0.97); }
+    .b-primary { background: var(--accent); color: #fff; }
+    .b-primary:hover { background: var(--accent-hover); }
+    .b-soft { background: var(--bg-soft); color: var(--accent); border: 1px solid var(--border-soft); }
+    .b-soft:hover { background: #f9d5e4; }
+    .b-danger { background: #fee2e2; color: var(--danger); border: 1px solid #fecaca; }
+    .b-success { background: #d1fae5; color: var(--success); border: 1px solid #a7f3d0; }
+
+    /* Queue & Mini Cards */
+    .list-item { background: var(--bg-page); border: 1px solid var(--border-soft); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .preview-cards { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 95px; background: var(--bg-page); border-radius: 12px; padding: 8px; border: 1.5px dashed var(--border-soft); margin-top: 6px; }
+    .mini-card { background: #fff; border: 1.5px solid var(--accent); border-radius: 8px; padding: 5px 7px; width: 108px; text-align: center; font-size: 0.72rem; }
+    .mini-card b { display: block; color: var(--accent); font-size: 0.76rem; }
+
+    /* License Login Gate */
+    .gate-overlay { position: fixed; inset: 0; background: rgba(74, 21, 43, 0.85); backdrop-filter: blur(6px); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .gate-box { background: #fff; border: 2px solid var(--border-soft); border-radius: 20px; padding: 24px; max-width: 420px; width: 100%; text-align: center; box-shadow: 0 15px 40px rgba(0,0,0,0.3); }
+  </style>
+</head>
+<body>
+  <!-- แถบควบคุมด้านบน -->
+  <div class="top-header">
+    <div class="brand-row">
+      <div class="brand-title">
+        🌸 น้องปิ่นแก้วพยากรณ์ <span class="badge-pro">V8 Pro SaaS</span>
+      </div>
+      <div class="status-bar">
+        <span class="pill" id="liveConnStatus">🔴 ยังไม่เชื่อม TikTok</span>
+        <span class="pill" id="tiktokUserBadge">👤 รอใส่ไอดีไลฟ์</span>
+        <button class="btn b-soft" id="btnToggleAccept" onclick="toggleAcceptQueue()">🟢 เปิดรับคิวอยู่</button>
+        <span class="pill">คิวรอ <b id="topQCount" style="color:var(--accent);">0</b></span>
+        <span class="pill">วันนี้ <b id="topDoneCount" style="color:var(--success);">0</b></span>
+        <button class="btn b-soft" onclick="toggleLargeFont()">🔍 ตัวหนังสือใหญ่ (สำหรับผู้สูงอายุ)</button>
+        <button class="btn b-primary" onclick="window.open('pinkaew-overlay.html', '_blank')">📺 เปิดจอไลฟ์ (Overlay)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- พื้นที่ทำงานหลัก 2 คอลัมน์ -->
+  <div class="workspace">
+    <!-- แถบเมนูซ้าย 9 แท็บ -->
+    <div class="sidebar">
+      <button class="nav-btn" onclick="switchTab('tab-prelive', this)">🚀 ก่อนไลฟ์</button>
+      <button class="nav-btn active" onclick="switchTab('tab-queue', this)">🔮 คุมคิว & เปิดไพ่</button>
+      <button class="nav-btn" onclick="switchTab('tab-announce', this)">📣 ประกาศบนจอ</button>
+      <button class="nav-btn" onclick="switchTab('tab-settings', this)">⚙️ ตั้งค่า & ของขวัญ</button>
+      <button class="nav-btn" onclick="switchTab('tab-block', this)">🚫 บล็อก</button>
+      <button class="nav-btn" onclick="switchTab('tab-stats', this)">📊 สถิติ</button>
+      <button class="nav-btn" onclick="switchTab('tab-test', this)">🧪 ทดสอบ</button>
+      <button class="nav-btn" onclick="switchTab('tab-admin', this)">👑 ผู้ดูแล (ขายคีย์)</button>
+      <button class="nav-btn" onclick="switchTab('tab-guide', this)">❓ วิธีใช้</button>
+    </div>
+
+    <!-- พื้นที่เนื้อหาด้านขวา -->
+    <div class="main-content">
+
+      <!-- แท็บ 1: ก่อนไลฟ์ -->
+      <div id="tab-prelive" class="tab-panel">
+        <div class="card">
+          <h3>🚀 เตรียมความพร้อมก่อนขึ้นไลฟ์ (TikTok Live / OBS)</h3>
+          <div class="grid-2">
+            <div>
+              <label>ชื่อช่อง TikTok ของคุณ (ใส่ @ หรือไม่ต้องใส่ก็ได้)</label>
+              <input type="text" id="tiktokUsername" placeholder="เช่น @pinkaew888" />
+              <div style="display:flex; gap:8px;">
+                <button class="btn b-primary" style="flex:1;" onclick="connectTikTokMock()">🔗 เชื่อมต่อห้องไลฟ์</button>
+                <button class="btn b-danger" onclick="disconnectTikTokMock()">ตัดการเชื่อมต่อ</button>
+              </div>
+            </div>
+            <div>
+              <label>ลิงก์หน้าจอ Overlay สำหรับวางใน OBS / TikTok Live Studio</label>
+              <input type="text" id="overlayUrlBox" readonly value="http://127.0.0" />
+              <div style="display:flex; gap:8px;">
+                <button class="btn b-soft" style="flex:1;" onclick="copyOverlayUrl()">📋 คัดลอกลิงก์จอไลฟ์</button>
+                <button class="btn b-primary" onclick="window.open('pinkaew-overlay.html', '_blank')">📺 เปิดหน้าต่างใหม่</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:12px; border:1px solid #bae6fd; background:#f0f9ff;">
+          <h3 style="color:#0369a1; margin-bottom:6px;">🔌 ศูนย์ติดตั้ง TikTok Live Connector (สำหรับเชื่อมต่อไลฟ์สดอัตโนมัติ)</h3>
+          <p style="font-size:0.82rem; color:#334155; margin-bottom:10px;">
+            ดาวน์โหลดทั้ง 3 ไฟล์นี้ไปเก็บไว้ใน <b>โฟลเดอร์เดียวกัน</b> บนเครื่องของคุณ (ติดตั้งโปรแกรม Node.js ในเครื่องก่อนใช้งาน):
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn b-primary" style="background:#0284c7;" onclick="downloadConnectorFile('install')">📥 1. โหลดไฟล์ติดตั้ง (1-กดติดตั้งระบบครั้งแรก.bat)</button>
+            <button class="btn b-primary" style="background:#0369a1;" onclick="downloadConnectorFile('script')">📥 2. โหลดตัวเชื่อม (connector.js)</button>
+            <button class="btn b-primary" style="background:#059669;" onclick="downloadConnectorFile('start')">▶️ 3. โหลดปุ่มเปิดใช้งาน (2-กดเริ่มเชื่อมติ๊กต๊อก.bat)</button>
+          </div>
+          <div style="font-size:0.78rem; color:#475569; margin-top:8px;">
+            * <b>วิธีใช้:</b> 1. ดับเบิลคลิกไฟล์ที่ 1 (ทำครั้งเดียว) &rarr; 2. ดับเบิลคลิกไฟล์ที่ 3 แล้วพิมพ์ชื่อช่อง <b>@username</b> ที่กำลังไลฟ์สด
+          </div>
+        </div>
+        <div class="card">
+          <h3>🎨 เลือกธีมสีหน้าจอไลฟ์ (เปลี่ยนสีทันทีบน Overlay)</h3>
+          <div class="grid-2">
+            <div>
+              <label>ธีมสีพาสเทล</label>
+              <select id="themeSelect" onchange="syncCurrent()">
+                <option value="">🌸 ชมพูพาสเทล (เริ่มต้น)</option>
+                <option value="pastel-peach">🍑 ชมพูพีชพาสเทล</option>
+                <option value="pastel-lavender">💜 ม่วงลาเวนเดอร์</option>
+                <option value="pastel-mint">🌿 เขียวมิ้นต์มงคล</option>
+                <option value="pastel-sky">🩵 ฟ้าพาสเทล</option>
+                <option value="pastel-cream">✨ ทองครีมนพเก้า</option>
+                <option value="pastel-rose">🌹 กุหลาบโรส</option>
+                <option value="pastel-aqua">💧 อควา</option>
+              </select>
+            </div>
+            <div>
+              <label>ไอดีติดต่อหลังบ้าน (โชว์มุมขวากล่องคำทำนาย)</label>
+              <input type="text" id="contactIdInput" value="@ปิ่นแก้วดูดวง888" oninput="syncCurrent()" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- แท็บ 2: คุมคิว & เปิดไพ่พยากรณ์ (หน้าหลัก) -->
+      <div id="tab-queue" class="tab-panel active">
+        <div class="grid-2">
+          <!-- ฝั่งซ้าย: จัดการคิว & ปุ่มเสียงเอฟเฟกต์ -->
+          <div>
+            <div class="card">
+              <h3>🔊 กดเล่นเสียงเอฟเฟกต์ขณะไลฟ์</h3>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <button class="btn b-soft" onclick="triggerSFX('bell')">🔔 กระดิ่ง</button>
+                <button class="btn b-soft" onclick="triggerSFX('magic')">✨ เปิดไพ่</button>
+                <button class="btn b-soft" onclick="triggerSFX('gong')">🪘 ฆ้องฟันธง</button>
+                <button class="btn b-soft" onclick="triggerSFX('cheer')">🎉 ปรบมือ</button>
+                <button class="btn b-danger" onclick="resetOverlay()">🧹 ล้างหน้าจอ</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>➕ เพิ่มคิวลูกค้าเอง & คิวที่รอ (<span id="qCountBadge">0</span>)</h3>
+              <div class="grid-2">
+                <div>
+                  <label>ชื่อลูกค้า</label>
+                  <input type="text" id="qName" placeholder="เช่น พี่แอน, @ann99" />
+                </div>
+                <div>
+                  <label>ประเภทคิว / แพ็กเกจ</label>
+                  <select id="qType">
+                    <option value="ฟรี 2 ใบ">🎁 ฟรี (2 ใบ)</option>
+                    <option value="ปกติ 3 ใบ" selected>⭐ ปกติ (3 ใบ)</option>
+                    <option value="ส่องใจ 5 ใบ">💖 ส่องใจ (5 ใบ)</option>
+                    <option value="ฮวงจุ้ย 9 ใบ">🧭 ฮวงจุ้ย (9 ใบ)</option>
+                    <option value="เจาะลึก 13 ใบ">👑 เจาะลึก (13+1 ใบ)</option>
+                  </select>
+                </div>
+              </div>
+              <label>คำถามดูดวง</label>
+              <input type="text" id="qTopic" placeholder="เช่น การเงินเดือนนี้, คนรักเก่าจะกลับมาไหม..." />
+              <div style="display:flex; gap:6px; margin-bottom:10px;">
+                <button class="btn b-primary" style="flex:1;" onclick="addQueue()">➕ เพิ่มคิว</button>
+                <button class="btn b-success" style="flex:1;" onclick="callNextQueue()">▶️ เรียกคิวถัดไป</button>
+                <button class="btn b-danger" onclick="clearAllQueue()">ล้างคิว</button>
+              </div>
+              <div id="queueList" style="max-height: 240px; overflow-y: auto;"></div>
+            </div>
+          </div>
+
+          <!-- ฝั่งขวา: แผงเปิดไพ่ตอง 64 ใบ & ระบบเสียงพากย์ -->
+          <div>
+            <div class="card">
+              <h3>🔮 เปิดไพ่ตองส่องใจ & คำทำนาย AI</h3>
+              <div class="grid-2">
+                <div>
+                  <label>ลูกค้ากำลังดูดวง</label>
+                  <input type="text" id="activeName" value="คุณลูกค้า" oninput="syncCurrent(true)" />
+                </div>
+                <div>
+                  <label>คำถาม / หัวข้อ</label>
+                  <input type="text" id="activeTopic" value="ภาพรวมดวงชะตา & โชคลาภ" oninput="syncCurrent(true)" />
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div>
+                  <label>สำรับไพ่พยากรณ์</label>
+                  <select id="deckSelect" onchange="syncCurrent(true)">
+                    <option value="tong64" selected>🀄 ไพ่ตองนำโชค (ครบ 64 ใบ: 01-64)</option>
+                    <option value="tong30">🎴 เฉพาะไพ่ตอง (01-30 เปิดซ้ำ 2 ใบได้)</option>
+                    <option value="mahjong34">🀅 เฉพาะไพ่นกกระจอก (31-64 เปิดซ้ำ 2 ใบได้)</option>
+                    <option value="tarot">🔮 ไพ่ยิปซี (Tarot)</option>
+                  </select>
+                          <div style="display:flex; gap:12px; margin-top:4px; font-size:0.8rem;">
+          <label style="display:flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" id="tarotReverseChk" style="width:auto; margin:0;" checked> 🔄 สุ่มไพ่ยิปซีกลับหัว</label>
+          <label style="display:flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" id="tarotLocationChk" style="width:auto; margin:0;"> 📍 บอกสถานที่/ของหาย (ยิปซี)</label>
+        </div>
+                </div>
+                <div>
+                  <label>สไตล์การพูด AI</label>
+                  <select id="personaTone" onchange="syncCurrent()">
+                    <option value="sweet" selected>👦 น้องปิ่นแก้วสายหวาน</option>
+                    <option value="direct">⚡ สายตรงฟันธง</option>
+                    <option value="mystic">🕯️ สายมูครูบาอาจารย์</option>
+                  </select>
+                </div>
+              </div>
+
+              <label>โหมดคำทำนายหน้าจอ</label>
+              <div class="grid-3" style="margin-bottom:8px;">
+                <button class="btn b-primary" id="modeAiBtn" onclick="setPredictMode('ai')">🤖 AI ทำนายเลย</button>
+                <button class="btn b-soft" id="modeManualBtn" onclick="setPredictMode('manual')">✍️ พิมพ์เอง</button>
+                <button class="btn b-soft" id="modeLiveBtn" onclick="setPredictMode('live')">🎙️ ไลฟ์สด (ซ่อนกล่อง)</button>
+              </div>
+
+              <div id="manualInputBox" style="display:none;">
+                <label>พิมพ์คำทำนายเอง (แสดงบนจอไลฟ์):</label>
+                <textarea id="manualText" rows="2" placeholder="พิมพ์คำทำนายที่นี่..." oninput="syncCurrent(true)"></textarea>
+              </div>
+
+              <label>กดปุ่มเพื่อสับและเปิดไพ่:</label>
+              <div class="grid-2" style="margin-bottom:6px;">
+                <button class="btn b-primary" onclick="drawCards(2)">🎴 เปิด 2 ใบ</button>
+                <button class="btn b-primary" onclick="drawCards(3)">🎴 เปิด 3 ใบ</button>
+              </div>
+              <div class="grid-3" style="margin-bottom:6px;">
+                <button class="btn b-primary" onclick="drawCards(5)">✨ เปิด 5 ใบ</button>
+                <button class="btn b-primary" onclick="drawCards(9)">🌟 เปิด 9 ใบ</button>
+                <button class="btn b-primary" onclick="drawCards(13)">🔮 เปิด 13 ใบ</button>
+              </div>
+              <div id="extra14Box" style="display:none; margin-bottom:6px;">
+                <button class="btn b-soft" style="width:100%; border:1.5px dashed var(--accent);" onclick="addExtraCard14()">➕ เปิดเพิ่มใบที่ 14 (ใบพิเศษ ล4)</button>
+              </div>
+
+              <div class="preview-cards" id="previewCards">
+                <div style="color:var(--text-muted); font-size:0.8rem; align-self:center;">กดปุ่มเปิดไพ่ด้านบนเพื่อเริ่มพยากรณ์ครับ</div>
+              </div>
+            </div>
+
+            <!-- กล่องควบคุมเสียงพูด AI -->
+            <div class="card">
+              <h3>🎙️ เสียงพากย์น้องปิ่นแก้ว & แก้ไขคำพูด</h3>
+              <div class="grid-2">
+                <div>
+                  <label>โหมดการพูดพากย์</label>
+                  <select id="voiceOwner" onchange="toggleVoiceOwner()">
+                    <option value="ai_auto" selected>🔊 AI อ่านทันทีที่เปิดไพ่</option>
+                    <option value="ai_manual_edit">📝 อ่านจากช่องที่แก้ไขเอง</option>
+                    <option value="fortune_teller">🎙️ หมอดูพูดเอง (ปิดเสียง AI)</option>
+                  </select>
+                </div>
+                <div id="aiVoiceProfileBox">
+                  <label>คาแรกเตอร์เสียง AI</label>
+                  <select id="aiVoiceProfile">
+                    <option value="m10" selected>👦 เด็กชาย 10 ปี (น้องปิ่นแก้ว)</option>
+                    <option value="m18">🧑 ชาย 18 ปี (วัยรุ่น)</option>
+                    <option value="m30">👨‍💼 ชาย 30 ปี (สุขุม)</option>
+                    <option value="m50">👴 ชาย 50 ปี (อาจารย์)</option>
+                    <option value="f10">👧 เด็กหญิง 10 ปี (เสียงใส)</option>
+                    <option value="f18">👩 หญิง 18 ปี (สดใส)</option>
+                    <option value="f30">👩‍💼 หญิง 30 ปี (นุ่มนวล)</option>
+                    <option value="f50">👵 หญิง 50 ปี (อบอุ่น)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="display:flex; gap:6px; margin-bottom:6px;">
+                <select id="testPhraseSelect" style="margin:0; flex:1;">
+                  <option value="greet">👋 ทักทายไลฟ์สด</option>
+                  <option value="gift">🎁 ขอบคุณของขวัญ</option>
+                  <option value="queue">📋 เรียกคนเข้าคิว</option>
+                  <option value="bless">✨ อวยพรลูกดวง</option>
+                </select>
+                <button class="btn b-soft" onclick="testVoice()">🔊 พูดทักทาย</button>
+              </div>
+
+              <textarea id="editablePrediction" rows="3" placeholder="คำทำนาย AI จะขึ้นที่นี่อัตโนมัติ แก้ไขคำพูดแล้วกดอ่านหรือส่งขึ้นจอได้เลย..."></textarea>
+              <div style="display:flex; gap:6px;">
+                <button class="btn b-primary" style="flex:1.2;" onclick="speakEditedPrediction()">🗣️ อ่านคำทำนาย</button>
+                <button class="btn b-soft" style="flex:1;" onclick="pushEditedToOverlay()">📺 ส่งขึ้นจอ</button>
+                <button class="btn b-danger" onclick="stopVoice()">⏹️ หยุด</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- แท็บ 3: ประกาศบนจอ -->
+      <div id="tab-announce" class="tab-panel">
+        <div class="card">
+          <h3>📣 ส่งป้ายประกาศขึ้นหน้าจอไลฟ์ (Overlay Banner)</h3>
+          <label>ข้อความป้ายประกาศ</label>
+          <input type="text" id="announceText" placeholder="เช่น ติดต่อหลังบ้านที่ บ้านเขียว @pinkaew888" />
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <select id="announceDuration" style="width:auto; margin:0;">
+              <option value="15">แสดง 15 วินาที</option>
+              <option value="30">แสดง 30 วินาที</option>
+              <option value="60">แสดง 1 นาที</option>
+              <option value="0">แสดงค้างไว้ตลอด</option>
+            </select>
+            <button class="btn b-primary" style="flex:1;" onclick="sendAnnounce()">📢 ส่งขึ้นหน้าจอทันที</button>
+            <button class="btn b-danger" onclick="hideAnnounce()">ปิดป้ายประกาศ</button>
+          </div>
+
+          <label>คลังข้อความสำเร็จรูป (กดปุ่มเดียวขึ้นจอทันที):</label>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <button class="btn b-soft" style="justify-content:flex-start;" onclick="quickAnnounce('🏠 ติดต่อดูดวงส่วนตัวหลังบ้านที่ บ้านเขียว @pinkaew888 ได้เลยครับ')">🏠 ติดต่อดูดวงส่วนตัวหลังบ้านที่ บ้านเขียว @pinkaew888 ได้เลยครับ</button>
+            <button class="btn b-soft" style="justify-content:flex-start;" onclick="quickAnnounce('🔮 พิมพ์ ชื่อเล่น / คำถาม เพื่อจองคิวดูดวงได้เลยนะครับ')">🔮 พิมพ์ ชื่อเล่น / คำถาม เพื่อจองคิวดูดวงได้เลยนะครับ</button>
+            <button class="btn b-soft" style="justify-content:flex-start;" onclick="quickAnnounce('🌟 วันนี้ฟ้าเปิด ดวงเปิด คิวก็เปิดครับ รีบพิมพ์เข้าคิวมาเลย')">🌟 วันนี้ฟ้าเปิด ดวงเปิด คิวก็เปิดครับ รีบพิมพ์เข้าคิวมาเลย</button>
+            <button class="btn b-soft" style="justify-content:flex-start;" onclick="quickAnnounce('🎁 ขอบคุณทุกของขวัญนะครับ หมอดูตั้งใจเปิดไพ่ให้เต็มที่เลย')">🎁 ขอบคุณทุกของขวัญนะครับ หมอดูตั้งใจเปิดไพ่ให้เต็มที่เลย</button>
+            <button class="btn b-soft" style="justify-content:flex-start;" onclick="quickAnnounce('⏸️ พักสักครู่ เดี๋ยวกลับมาเปิดไพ่ต่อนะครับ')">⏸️ พักสักครู่ เดี๋ยวกลับมาเปิดไพ่ต่อนะครับ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- แท็บ 4: ตั้งค่ามาสคอต & ของขวัญ -->
+      <div id="tab-settings" class="tab-panel">
+        <div class="card">
+          <h3>🧸 ตั้งค่าตัวการ์ตูนมาสคอตบนจอไลฟ์</h3>
+          <div class="grid-2">
+            <div>
+              <label>เลือกตัวละครมาสคอต</label>
+              <select id="mascotSelect" onchange="updateMascot()">
+                <option value="assets/character/pinkaew_normal.png" selected>👦 น้องปิ่นแก้ว (ชุดปกติ)</option>
+                <option value="assets/character/pinkaew_happy.png">😄 น้องปิ่นแก้ว (ยิ้มดีใจ)</option>
+                <option value="assets/character/pinkaew_magic.png">🔮 น้องปิ่นแก้ว (ถือลูกแก้ว)</option>
+                <option value="">🚫 ไม่แสดงตัวการ์ตูน</option>
+              </select>
+            </div>
+            <div>
+              <label>อัปโหลดรูปตัวการ์ตูนของคุณเอง (PNG/JPG)</label>
+              <input type="file" accept="image/*" onchange="uploadCustomMascot(event)" />
+            </div>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" id="removeWhiteBgChk" style="width:auto; margin:0;" onchange="updateMascot()" />
+            ✨ ตัดพื้นหลังสีขาวให้ใสอัตโนมัติ (เหมาะสำหรับรูปที่มีพื้นหลังสีขาว)
+          </label>
+        </div>
+
+        <div class="card">
+          <h3>🎁 กติกาของขวัญ TikTok (ตั้งค่านับคิวอัตโนมัติ)</h3>
+          <div class="grid-3">
+            <div>
+              <label>1. Rose (1 เหรียญ)</label>
+              <input type="text" value="คิวปกติ (เปิด 2-3 ใบ)" readonly />
+            </div>
+            <div>
+              <label>2. Doughnut (30 เหรียญ)</label>
+              <input type="text" value="คิวส่องใจ (เปิด 5 ใบ)" readonly />
+            </div>
+            <div>
+              <label>3. Galaxy (1,000 เหรียญ)</label>
+              <input type="text" value="คิว VIP แซงคิว (เปิด 13+1 ใบ)" readonly />
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- แท็บ 5: บล็อก -->
+      <div id="tab-block" class="tab-panel">
+        <div class="card">
+          <h3>🚫 ระบบบล็อกคนกวนไลฟ์ (ไม่ให้เข้าคิวอัตโนมัติ)</h3>
+          <label>ชื่อหรือไอดี TikTok ที่ต้องการบล็อก</label>
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <input type="text" id="blockInput" placeholder="เช่น @user_spam หรือ ชื่อผู้ใช้" style="margin:0; flex:1;" />
+            <button class="btn b-danger" onclick="addBlockUser()">🚫 บล็อกทันที</button>
+          </div>
+          <label>รายชื่อผู้ถูกบล็อก (<span id="blockCountBadge">0</span> คน):</label>
+          <div id="blockList"></div>
+        </div>
+      </div>
+
+      <!-- แท็บ 6: สถิติ -->
+      <div id="tab-stats" class="tab-panel">
+        <div class="card">
+          <h3>📊 สรุปสถิติการไลฟ์พยากรณ์วันนี้</h3>
+          <div class="grid-3">
+            <div style="background:var(--bg-soft); padding:14px; border-radius:12px; text-align:center;">
+              <div style="font-size:0.85rem; color:var(--text-muted);">ดูดวงสำเร็จแล้ว</div>
+              <div id="statDone" style="font-size:1.8rem; font-weight:700; color:var(--accent);">0</div>
+              <div style="font-size:0.78rem;">คิว</div>
+            </div>
+            <div style="background:var(--bg-soft); padding:14px; border-radius:12px; text-align:center;">
+              <div style="font-size:0.85rem; color:var(--text-muted);">เปิดไพ่ไปแล้วทั้งหมด</div>
+              <div id="statCardsDrawn" style="font-size:1.8rem; font-weight:700; color:var(--success);">0</div>
+              <div style="font-size:0.78rem;">ใบ</div>
+            </div>
+            <div style="background:var(--bg-soft); padding:14px; border-radius:12px; text-align:center;">
+              <div style="font-size:0.85rem; color:var(--text-muted);">คิวที่รออยู่ในระบบ</div>
+              <div id="statWaiting" style="font-size:1.8rem; font-weight:700; color:#b45309;">0</div>
+              <div style="font-size:0.78rem;">คิว</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- แท็บ 7: ทดสอบ -->
+      <div id="tab-test" class="tab-panel">
+        <div class="card">
+          <h3>🧪 ศูนย์ทดสอบระบบก่อนขึ้นไลฟ์จริง</h3>
+          <div class="grid-2">
+            <button class="btn b-soft" onclick="simulateIncomingQueue()">📥 จำลองคนพิมพ์เข้าคิวอัตโนมัติ</button>
+            <button class="btn b-soft" onclick="simulateGiftVIP()">🎁 จำลองคนส่งของขวัญ Galaxy (VIP)</button>
+            <button class="btn b-soft" onclick="triggerSFX('bell')">🔔 ทดสอบเสียงกระดิ่งบน Overlay</button>
+            <button class="btn b-soft" onclick="testVoice()">🎙️ ทดสอบเสียงพากย์น้องปิ่นแก้ว</button>
+          </div>
+        </div>
+      </div>
+      <!-- แท็บ 8: ผู้ดูแล (สร้างคีย์ขายลูกค้า & เชื่อม Cloud) -->
+      <div id="tab-admin" class="tab-panel">
+        <div class="card">
+          <h3>👑 ผู้ดูแลระบบ: สร้างคีย์ใบอนุญาตขายลูกค้า (SaaS License)</h3>
+          <div class="grid-3">
+            <div>
+              <label>ชื่อลูกค้า / ช่อง TikTok</label>
+              <input type="text" id="licCustName" placeholder="เช่น อ.สมชาย ดูดวง" />
+            </div>
+            <div>
+              <label>LINE / เบอร์ติดต่อ</label>
+              <input type="text" id="licContact" placeholder="เช่น @somchai88" />
+            </div>
+            <div>
+              <label>แพ็กเกจวันใช้งาน</label>
+              <select id="licDays">
+                <option value="7">ทดลอง / 7 วัน</option>
+                <option value="30" selected>รายเดือน (30 วัน)</option>
+                <option value="90">ราย 3 เดือน (90 วัน)</option>
+                <option value="365">รายปี (365 วัน)</option>
+                <option value="9999">ตลอดชีพ (Lifetime)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label>ราคาที่ขายได้ (บาท)</label>
+              <input type="number" id="licPrice" value="590" />
+            </div>
+            <div>
+              <label>จำนวนเครื่องสูงสุด</label>
+              <input type="number" id="licMaxDevices" value="1" />
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button class="btn b-primary" style="width:100%; margin-bottom:8px;" onclick="generateLicenseKey()">🔑 สร้างคีย์ลูกค้าใหม่</button>
+            </div>
+          </div>
+
+          <label>รายการคีย์ลูกค้าทั้งหมด (<span id="licTotalCount">0</span> คีย์):</label>
+          <div id="licenseTableBox" style="max-height:240px; overflow-y:auto;"></div>
+        </div>
+
+        <div class="card">
+          <h3>☁️ เชื่อมต่อ Cloud Server / Google Apps Script (สำหรับขายออนไลน์)</h3>
+          <label>ลิงก์ API ตรวจสอบคีย์ (Google Script Web App หรือ Cloud Server)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="cloudApiUrl" placeholder="https://google.com..." style="margin:0; flex:1;" />
+            <button class="btn b-soft" onclick="saveCloudConfig()">💾 บันทึกลิงก์</button>
+          </div>
+          <p style="font-size:0.78rem; color:var(--text-muted); margin:6px 0 0 0;">* คีย์ผู้ดูแลหลัก (Master Key) สำหรับเข้าใช้งานเครื่องแอดมินตลอดชีพ: <b>PK-ADMIN-8888</b></p>
+        </div>
+      </div>
+
+      <!-- แท็บ 9: วิธีใช้ -->
+      <div id="tab-guide" class="tab-panel">
+        <div class="card">
+          <h3>❓ คู่มือการใช้งานระบบน้องปิ่นแก้วพยากรณ์ V8 Pro</h3>
+          <ol style="line-height:1.8; padding-left:20px; margin:0;">
+            <li><b>เปิดหน้าจอไลฟ์:</b> กดปุ่ม <b>"📺 เปิดจอไลฟ์ (Overlay)"</b> ด้านบน แล้วนำลิงก์ไปวางในโปรแกรม OBS / TikTok Live Studio (Browser Source ขนาด 1920x1080)</li>
+            <li><b>เลือกสำรับไพ่:</b> เลือกได้ทั้ง <b>ไพ่ตองนำโชค (64 ใบ)</b>, <b>เฉพาะไพ่ตอง 01-30 (ซ้ำ 2 ใบได้)</b>, <b>เฉพาะไพ่นกกระจอก 31-64 (ซ้ำ 2 ใบได้)</b> และ <b>ไพ่ยิปซี</b></li>
+            <li><b>เปิดไพ่ตามผังตำรา:</b> กดเปิด <b>2, 3, 5, 9 หรือ 13 ใบ</b> ระบบจะจัดวางตามผังและให้ AI แปลคำทำนายพร้อมอ่านออกเสียงทันที (หากเปิด 13 ใบ จะมีปุ่ม <b>➕ เปิดเพิ่มใบที่ 14</b> โผล่ขึ้นมาให้กดเพิ่มเข้าผังได้)</li>
+            <li><b>ขายคีย์ให้หมอดูท่านอื่น:</b> เข้าแท็บ <b>"👑 ผู้ดูแล (ขายคีย์)"</b> กดสร้างคีย์ <code>PK-XXXX-XXXX</code> ส่งให้ลูกค้ากรอกเข้าใช้งานได้ทันที</li>
+          </ol>
+        </div>
+      </div>
+
+    </div><!-- ปิด main-content -->
+  </div><!-- ปิด workspace -->
+
+  <!-- หน้าต่างล็อกอินตรวจสอบคีย์ลูกค้า (ปลดล็อกอัตโนมัติถ้าเคยยืนยันแล้ว) -->
+  <div class="gate-overlay" id="licenseGate" style="display:none;">
+    <div class="gate-box">
+      <div style="font-size:2.4rem; margin-bottom:6px;">🌸</div>
+      <h2 style="margin:0 0 6px 0; color:var(--accent);">น้องปิ่นแก้วพยากรณ์ V8 Pro</h2>
+      <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">กรุณากรอกคีย์ใบอนุญาต (License Key) เพื่อเข้าใช้งานระบบ</p>
+      <input type="text" id="gateKeyInput" placeholder="เช่น PK-XXXX-XXXX หรือ PK-ADMIN-8888" style="text-align:center; font-weight:700; letter-spacing:1px;" />
+      <button class="btn b-primary" style="width:100%; padding:10px; font-size:0.95rem;" onclick="verifyLicenseGate()">🔓 ยืนยันคีย์เข้าใช้งาน</button>
+    </div>
+  </div>
+    <script src="js/cards-data.js"></script>
+
+  <script>
+    const channel = new BroadcastChannel('pinkaew_live_channel');
+    let queueList = [];
+    let blockedUsers = JSON.parse(localStorage.getItem('pk_blocked') || '[]');
+    let isAcceptingQueue = true;
+    let doneCount = 0;
+    let totalCardsDrawn = 0;
+
+    let currentPool = [];
+    let currentCards = [];
+    let currentCount = 0;
+    let predictMode = 'ai';
+    let lastSpokenText = "";
+
+    /* ระบบสลับแท็บเมนู & แถบด้านบน */
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      if (btnEl) btnEl.classList.add('active');
+    }
+
+    function toggleLargeFont() {
+      document.body.classList.toggle('large-font');
+    }
+
+    function toggleAcceptQueue() {
+      isAcceptingQueue = !isAcceptingQueue;
+      const btn = document.getElementById('btnToggleAccept');
+      btn.innerText = isAcceptingQueue ? "🟢 เปิดรับคิวอยู่" : "🔴 ปิดรับคิวด่วน";
+      btn.className = isAcceptingQueue ? "btn b-soft" : "btn b-danger";
+      syncCurrent(true);
+    }
+
+    function connectTikTokMock() {
+      const user = document.getElementById('tiktokUsername').value.trim() || "@pinkaew888";
+      document.getElementById('liveConnStatus').innerText = "🟢 เชื่อมต่อ TikTok แล้ว";
+      document.getElementById('tiktokUserBadge').innerText = `👤 ${user}`;
+      alert(`เชื่อมต่อห้องไลฟ์ ${user} เรียบร้อยแล้วครับ!`);
+    }
+
+    function disconnectTikTokMock() {
+      document.getElementById('liveConnStatus').innerText = "🔴 ยังไม่เชื่อม TikTok";
+      document.getElementById('tiktokUserBadge').innerText = "👤 รอใส่ไอดีไลฟ์";
+    }
+
+    function copyOverlayUrl() {
+      const box = document.getElementById('overlayUrlBox');
+      box.select();
+      navigator.clipboard.writeText(box.value);
+      alert("คัดลอกลิงก์หน้าจอ Overlay เรียบร้อยครับ!");
+    }
+
+    /* ดึงฐานข้อมูลไพ่ตอง & ไพ่นกกระจอก 64 ใบจากไฟล์ cards-data.js โดยตรง */
+    let all64Cards = [];
+    if (typeof CARDS_DATABASE !== 'undefined') {
+      all64Cards = CARDS_DATABASE.map(function(c) {
+        return {
+          id: String(c.id).padStart(2, '0'),
+          img: c.img,
+          name: c.name,
+          alias: c.alias,
+          meaning: c.meaning,
+          advice: c.advice || ""
+        };
+      });
+    }
+
+    /* ระบบจัดการคิวลูกค้า */
+    function addQueue(customName, customType, customTopic, isVip = false) {
+      const name = customName || document.getElementById('qName').value.trim() || "คุณลูกค้า";
+      if (blockedUsers.includes(name)) return alert(`ผู้ใช้ "${name}" อยู่ในรายชื่อบล็อกครับ`);
+      const type = customType || document.getElementById('qType').value;
+      const topic = customTopic || document.getElementById('qTopic').value.trim() || "ภาพรวมดวงชะตา";
+      const item = { id: Date.now() + Math.random(), name, type, topic, isVip };
+      if (isVip) queueList.unshift(item);
+      else queueList.push(item);
+
+      if (!customName) {
+        document.getElementById('qName').value = "";
+        document.getElementById('qTopic').value = "";
+      }
+      renderQueue();
+      syncCurrent(true);
+    }
+
+    function removeQueue(id) {
+      queueList = queueList.filter(q => q.id !== id);
+      renderQueue();
+      syncCurrent(true);
+    }
+
+    function clearAllQueue() {
+      if (!confirm("ต้องการล้างคิวที่รอทั้งหมดใช่ไหมครับ?")) return;
+      queueList = [];
+      renderQueue();
+      syncCurrent(true);
+    }
+
+    function callNextQueue() {
+      if (queueList.length === 0) return alert("ยังไม่มีคิวลูกค้าในรายการครับ");
+      const next = queueList.shift();
+      doneCount++;
+      document.getElementById('activeName').value = next.name;
+      document.getElementById('activeTopic').value = `${next.topic} (${next.type})`;
+      triggerSFX('bell');
+      renderQueue();
+      syncCurrent(true);
+    }
+
+    function renderQueue() {
+      const box = document.getElementById('queueList');
+      document.getElementById('qCountBadge').innerText = queueList.length;
+      document.getElementById('topQCount').innerText = queueList.length;
+      document.getElementById('topDoneCount').innerText = doneCount;
+      document.getElementById('statDone').innerText = doneCount;
+      document.getElementById('statWaiting').innerText = queueList.length;
+
+      if (queueList.length === 0) {
+        box.innerHTML = `<div style="color:var(--text-muted); font-size:0.8rem; text-align:center; padding:12px;">ยังไม่มีคิวที่รอครับ</div>`;
+        return;
+      }
+      box.innerHTML = queueList.map((q, idx) => `
+        <div class="list-item">
+          <div>
+            <b>#${idx + 1} ${q.name}</b> <span style="color:var(--accent); font-size:0.75rem;">[${q.type}]</span><br>
+            <span style="color:var(--text-muted); font-size:0.76rem;">${q.topic}</span>
+          </div>
+          <button class="btn b-danger" style="padding:4px 8px; font-size:0.72rem;" onclick="removeQueue(${q.id})">ลบ</button>
+        </div>
+      `).join('');
+    }
+
+    /* ระบบเปิดไพ่ตอง & ผังตำแหน่งตามตำรา */
+    function setPredictMode(mode) {
+      predictMode = mode;
+      document.getElementById('modeAiBtn').className = mode === 'ai' ? 'btn b-primary' : 'btn b-soft';
+      document.getElementById('modeManualBtn').className = mode === 'manual' ? 'btn b-primary' : 'btn b-soft';
+      document.getElementById('modeLiveBtn').className = mode === 'live' ? 'btn b-primary' : 'btn b-soft';
+      document.getElementById('manualInputBox').style.display = (mode === 'manual') ? 'block' : 'none';
+      syncCurrent(false);
+    }
+    function getCardPositionLabel(index, total) {
+      if (total === 2) return ["ใบที่ 1 (ปัจจุบัน)", "ใบที่ 2 (แนวโน้ม/สรุป)"][index] || `ใบที่ ${index + 1}`;
+      if (total === 3) return ["ใบที่ 1 (อดีต)", "ใบที่ 2 (ปัจจุบัน)", "ใบที่ 3 (อนาคต)"][index] || `ใบที่ ${index + 1}`;
+      if (total === 5) return ["ใบที่ 1 (เจ้าชะตา)", "ใบที่ 2 (สถานการณ์)", "ใบที่ 3 (สิ่งสนับสนุน)", "ใบที่ 4 (อุปสรรค)", "ใบที่ 5 (บทสรุป)"][index] || `ใบที่ ${index + 1}`;
+      if (total === 9) return ["1. อดีต", "2. ปัจจุบัน", "3. อนาคต", "4. เจ้าชะตา", "5. คนรอบข้าง", "6. การงาน", "7. การเงิน", "8. ความรัก", "9. บทสรุป"][index] || `ใบที่ ${index + 1}`;
+      if (total >= 13) return ["1. เจ้าชะตา", "2. การงาน", "3. การเงิน", "4. ความรัก", "5. ภาพลักษณ์", "6. ความคิด 1", "7. ความคิด 2", "8. งาน/ผู้ใหญ่ชาย", "9. งานอนาคต", "10. เงิน/ผู้ใหญ่หญิง", "11. เงินอนาคต", "12. มุมมองคนนอก", "13. สรุปชะตา", "14. ไพ่เปิดพิเศษ"][index] || `ใบที่ ${index + 1}`;
+      return `ใบที่ ${index + 1}`;
+    }
+    function getDeckPool() {
+      const deckType = document.getElementById('deckSelect').value;
+      const allowRev = document.getElementById('tarotReverseChk')?.checked;
+      let pool = [];
+
+      if (deckType === 'tarot' && typeof drawTarotWithReverse === 'function') {
+        pool = drawTarotWithReverse(allowRev);
+      } else if (deckType === 'tong30') {
+        const s = all64Cards.slice(0, 30); pool = [...s, ...s];
+      } else if (deckType === 'mahjong34') {
+        const s = all64Cards.slice(30, 64); pool = [...s, ...s];
+      } else {
+        pool = [...all64Cards];
+      }
+
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool;
+    }
+
+    function buildPredictionText(cards, count, custName, custTopic) {
+      if (predictMode === 'live') return "";
+      if (predictMode === 'manual') return document.getElementById('manualText').value.trim() || "กำลังพยากรณ์สดครับ...";
+      if (!cards || cards.length === 0) return "";
+
+      const deckType = document.getElementById('deckSelect').value;
+      const showLoc = document.getElementById('tarotLocationChk')?.checked;
+      const tone = document.getElementById('personaTone').value;
+
+      const intro = tone === 'sweet' ? `สวัสดีครับพี่${custName} น้องปิ่นแก้วเปิดไพ่ชุด ${count} ใบ เรื่อง "${custTopic}" ให้แล้วนะครับ... ` :
+                    tone === 'direct' ? `เปิดไพ่ชุด ${count} ใบ ให้${custName} เรื่อง "${custTopic}" ชัดเจนตามหน้าไพ่เลยนะครับ... ` :
+                    `ครูบาอาจารย์เปิดนิมิตชุด ${count} ใบ ให้${custName} เรื่อง "${custTopic}" แล้วครับ... `;
+
+      // กรณีเปิดไพ่ยิปซี 78 ใบ (รองรับกลับหัว + สถานที่/ของหาย)
+      if (deckType === 'tarot') {
+        const lines = cards.map(c => {
+          let txt = `${c.position} ได้ "${c.name}" บ่งบอกว่า${c.meaning}`;
+          if (showLoc && c.location) txt += ` (พิกัดสถานที่: ${c.location})`;
+          return txt;
+        });
+        return intro + lines.join("... ถัดมา ") + " นะครับ";
+      }
+
+      // สูตรอ่านจับคู่ไพ่ตอง & ไพ่นกกระจอกตามตำราจริง
+      const pair = (a, b) => `"${cards[a].name}" คู่กับ "${cards[b].name}" ส่งผลให้${cards[a].meaning} และ${cards[b].meaning}`;
+
+      if (count === 2) {
+        return `${intro}อ่านไพ่ 2 ใบร่วมกันได้ ${pair(0, 1)} นะครับ`;
+      }
+      if (count === 3) {
+        return `${intro}อ่านรวม 3 ใบจาก "${cards[0].name}", "${cards[1].name}" และ "${cards[2].name}" บ่งบอกว่า${cards[0].meaning} ส่งผลต่อปัจจุบันคือ${cards[1].meaning} และบทสรุปคือ${cards[2].meaning} นะครับ`;
+      }
+      if (count === 5) {
+        return `${intro}จับคู่หลักได้ ${pair(0, 1)}... แนวโน้มต่อเนื่อง ${pair(1, 2)} และ ${pair(2, 3)}... สรุปปลายทาง ${pair(3, 4)} โดยมีแกนหลักเจ้าชะตากับบทสรุปคือ ${pair(0, 4)} นะครับ`;
+      }
+      if (count >= 13) {
+        let text = intro;
+        text += `1. ความคิดเจ้าชะตา (1+6, 1+7, 6+7) ได้ ${pair(0, 5)} ร่วมกับ ${pair(0, 6)} และ ${pair(5, 6)}... `;
+        text += `2. บุคคลภายนอกมองเจ้าชะตา (5+12, 5+13) ได้ ${pair(4, 11)} และ ${pair(4, 12)}... `;
+        text += `3. ด้านความรัก (1+4, 4+5) ได้ ${pair(0, 3)} และ ${pair(3, 4)}... `;
+        text += `4. ด้านการงานและอนาคต (2+8, 2+9, 8+9, 9+12) ได้ ${pair(1, 7)} ร่วมกับ ${pair(1, 8)} ส่งผลต่ออนาคต ${pair(8, 11)}... `;
+        text += `5. ด้านการเงินและอนาคต (3+10, 3+11, 11+13) ได้ ${pair(2, 9)} ร่วมกับ ${pair(2, 10)} และอนาคตการเงิน ${pair(10, 12)}... `;
+        text += `6. ญาติผู้ใหญ่ ฝ่ายชาย/คุณพ่อ (8+9) ${cards[7].meaning} (${cards[8].meaning}) ส่วนฝ่ายหญิง/คุณแม่ (10+11) ${cards[9].meaning} (${cards[10].meaning})... `;
+
+        // เช็กมือที่สาม: ตำแหน่ง 8 (index 7) หรือ ตำแหน่ง 10 (index 9) มีไพ่ตองรูปนก (id 18, 20, 21)
+        const birdIds = ['18', '20', '21'];
+        if (birdIds.includes(cards[7].id) || birdIds.includes(cards[9].id)) {
+          text += `⚠️ ข้อควรระวังพิเศษ: พบไพ่ตองรูปนกในตำแหน่งที่ 8 หรือ 10 บ่งบอกถึงเกณฑ์มีเรื่องมือที่สามหรือคนเข้ามาแทรกแซงความสัมพันธ์ ควรพูดคุยปรับความเข้าใจกันให้ชัดเจนนะครับ... `;
+        }
+        if (cards[13]) {
+          text += `และไพ่เปิดพิเศษใบที่ 14 ได้ "${cards[13].name}" (${cards[13].meaning}) `;
+        }
+        return text + "นะครับ";
+      }
+
+      const detail = cards.map(c => `${c.position} ได้ "${c.name}" บ่งบอกว่า${c.meaning}`).join("... ");
+      return `${intro}${detail} นะครับ`;
+    }
+
+
+    function drawCards(count) {
+      currentPool = getDeckPool();
+      currentCards = currentPool.slice(0, count).map((c, idx) => ({
+        ...c,
+        position: getCardPositionLabel(idx, count)
+      }));
+      currentCount = count;
+      totalCardsDrawn += count;
+      document.getElementById('statCardsDrawn').innerText = totalCardsDrawn;
+      document.getElementById('extra14Box').style.display = (count === 13) ? 'block' : 'none';
+
+      renderPreviewCards();
+      triggerSFX('magic');
+      syncCurrent(false);
+    }
+
+    function addExtraCard14() {
+      if (currentCount !== 13 || currentCards.length !== 13) return;
+      const nextCard = currentPool[13] || all64Cards[Math.floor(Math.random() * all64Cards.length)];
+      currentCards.push({ ...nextCard, position: "14. เปิดพิเศษ 1 ใบ (ล4)" });
+      currentCount = 14;
+      totalCardsDrawn++;
+      document.getElementById('statCardsDrawn').innerText = totalCardsDrawn;
+      document.getElementById('extra14Box').style.display = 'none';
+      renderPreviewCards();
+      triggerSFX('gong');
+      syncCurrent(false);
+    }
+
+    function renderPreviewCards() {
+      const box = document.getElementById('previewCards');
+      if (currentCards.length === 0) {
+        box.innerHTML = `<div style="color:var(--text-muted); font-size:0.8rem; align-self:center;">กดปุ่มเปิดไพ่ด้านบนเพื่อเริ่มพยากรณ์ครับ</div>`;
+        return;
+      }
+      box.innerHTML = currentCards.map(c => `
+        <div class="mini-card">
+          <span style="font-size:0.65rem; color:var(--text-muted);">${c.position}</span>
+          <b>${c.name}</b>
+          <span style="font-size:0.68rem;">${c.meaning}</span>
+        </div>
+      `).join('');
+    }
+
+    function buildPredictionText(cards, count, custName, custTopic) {
+      if (predictMode === 'live') return "";
+      if (predictMode === 'manual') return document.getElementById('manualText').value.trim() || "กำลังพยากรณ์สดครับ...";
+      if (!cards || cards.length === 0) return "";
+
+      const tone = document.getElementById('personaTone').value;
+      const intro = tone === 'sweet' ? `สวัสดีครับพี่${custName} น้องปิ่นแก้วเปิดไพ่ชุด ${count} ใบ เรื่อง "${custTopic}" ให้แล้วนะครับ ` :
+                    tone === 'direct' ? `เปิดไพ่ชุด ${count} ใบ ให้${custName} เรื่อง "${custTopic}" ชัดเจนตามหน้าไพ่เลยนะครับ ` :
+                    `ครูบาอาจารย์เปิดนิมิตชุด ${count} ใบ ให้${custName} เรื่อง "${custTopic}" แล้วครับ... `;
+
+      if (count >= 13) {
+        const c1 = cards[0], c2 = cards[1], c3 = cards[2], c4 = cards[3], c5 = cards[4];
+        let text = `${intro}เจ้าชะตาได้ "${c1.name}" (${c1.meaning}) ด้านการงานได้ "${c2.name}" (${c2.meaning}) การเงินได้ "${c3.name}" (${c3.meaning}) ความรักได้ "${c4.name}" (${c4.meaning}) และบทสรุปได้ "${c5.name}" (${c5.meaning})`;
+        if (cards[13]) text += ` ส่วนไพ่เปิดพิเศษใบที่ 14 ได้ "${cards[13].name}" (${cards[13].meaning})`;
+        return text + " นะครับ";
+      }
+      if (count === 9) {
+        const center = cards[4], money = cards[3], work = cards[0], love = cards[1];
+        return `${intro}จุดศูนย์กลางเจ้าชะตาได้ "${center.name}" (${center.meaning}) การงานได้ "${work.name}" (${work.meaning}) การเงินได้ "${money.name}" (${money.meaning}) และความรักได้ "${love.name}" (${love.meaning}) นะครับ`;
+      }
+      const detail = cards.map(c => `${c.position} ได้ "${c.name}" บ่งบอกว่า${c.meaning}`).join(" ถัดมา ");
+      return `${intro}${detail} นะครับ`;
+    }
+
+    function syncCurrent(skipAutoFill = false) {
+      const custName = document.getElementById('activeName').value.trim() || "คุณลูกค้า";
+      const custTopic = document.getElementById('activeTopic').value.trim() || "ภาพรวมดวงชะตา";
+      const editedEl = document.getElementById('editablePrediction');
+
+      let predictionText = "";
+      if (predictMode === 'manual') {
+        predictionText = document.getElementById('manualText').value.trim() || (editedEl ? editedEl.value.trim() : "");
+      } else if (skipAutoFill && editedEl && editedEl.value.trim()) {
+        predictionText = editedEl.value.trim();
+      } else {
+        predictionText = buildPredictionText(currentCards, currentCount, custName, custTopic);
+        if (editedEl && predictionText) editedEl.value = predictionText;
+      }
+
+      channel.postMessage({
+        type: 'DRAW_CARDS',
+        cards: currentCards,
+        count: currentCount,
+        custName,
+        custTopic,
+        predictionText,
+        predictMode,
+        pastelTheme: document.getElementById('themeSelect').value,
+        isAcceptingQueue,
+        contactId: document.getElementById('contactIdInput').value,
+        queueCount: queueList.length,
+        nextQueueName: queueList.length > 0 ? queueList[0].name : ""
+      });
+
+      if (predictionText && currentCards.length > 0 && predictMode !== 'live') {
+        lastSpokenText = predictionText;
+        if (document.getElementById('voiceOwner').value === 'ai_auto') speakText(predictionText);
+      }
+    }
+    /* ระบบเสียงพูด AI 8 คาแรกเตอร์ & เอฟเฟกต์เสียง */
+    function toggleVoiceOwner() {
+      const owner = document.getElementById('voiceOwner').value;
+      document.getElementById('aiVoiceProfileBox').style.display = (owner === 'fortune_teller') ? 'none' : 'block';
+    }
+
+       function speakText(text) {
+      if (!text || document.getElementById('voiceOwner').value === 'fortune_teller') return;
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+
+      const profile = document.getElementById('aiVoiceProfile').value;
+      const isMale = profile.startsWith('m');
+
+      // ปรับคำพูดและหางเสียงตามอายุและเพศของคาแรกเตอร์
+      let styledText = text;
+      if (profile === 'm10') {
+        styledText = styledText.replace(/สวัสดีครับ/g, 'สวัสดีฮะ').replace(/นะครับ/g, 'นะฮะ').replace(/ครับ/g, 'ฮะ');
+      } else if (profile === 'f10') {
+        styledText = styledText.replace(/สวัสดีครับพี่/g, 'สวัสดีจ้าพี่').replace(/นะครับ/g, 'น้าา').replace(/ครับ/g, 'จ้า');
+      } else if (profile === 'f18' || profile === 'f30') {
+        styledText = styledText.replace(/สวัสดีครับ/g, 'สวัสดีค่ะ').replace(/นะครับ/g, 'นะคะ').replace(/ครับ/g, 'ค่ะ');
+      } else if (profile === 'm50') {
+        styledText = "ขอครูบาอาจารย์เปิดทาง... " + styledText.replace(/ครับ/g, 'นะโยม').replace(/\.\.\./g, '... อืม... ');
+      } else if (profile === 'f50') {
+        styledText = "หลานเอ๊ย... " + styledText.replace(/สวัสดีครับ/g, 'สวัสดีจ้ะ').replace(/นะครับ/g, 'นะลูกนะ').replace(/ครับ/g, 'จ้ะ');
+      }
+
+      const utter = new SpeechSynthesisUtterance(styledText);
+      utter.lang = 'th-TH';
+
+      // เลือกเสียงผู้ชาย (Niwat) หรือ เสียงผู้หญิง (Premwadee) จากระบบ Windows/Edge/Chrome
+      const voices = window.speechSynthesis.getVoices().filter(v => v.lang.includes('th'));
+      if (voices.length > 0) {
+        const maleVoice = voices.find(v => /niwat|male|man|ชาย/i.test(v.name));
+        const femaleVoice = voices.find(v => /premwadee|female|woman|หญิง/i.test(v.name));
+        if (isMale && maleVoice) utter.voice = maleVoice;
+        else if (!isMale && femaleVoice) utter.voice = femaleVoice;
+        else utter.voice = voices[0];
+      }
+
+      // ตั้งค่าความทุ้ม-แหลม (pitch) และความเร็ว (rate) ให้ต่างกันชัดเจน
+      const presets = {
+        m10: { pitch: 1.55, rate: 1.12 },
+        m18: { pitch: 1.15, rate: 1.06 },
+        m30: { pitch: 0.85, rate: 0.96 },
+        m50: { pitch: 0.62, rate: 0.82 },
+        f10: { pitch: 1.65, rate: 1.12 },
+        f18: { pitch: 1.28, rate: 1.05 },
+        f30: { pitch: 1.05, rate: 0.96 },
+        f50: { pitch: 0.72, rate: 0.84 }
+      };
+
+      const cfg = presets[profile] || presets.f10;
+      utter.pitch = cfg.pitch;
+      utter.rate = cfg.rate;
+      window.speechSynthesis.speak(utter);
+    }
+
+    // โหลดรายชื่อเสียงภาษาไทยล่วงหน้าทันทีที่เปิดหน้าเว็บ
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+
+    function testVoice() {
+      const type = document.getElementById('testPhraseSelect').value;
+      const phrases = {
+        greet: "สวัสดีครับทุกท่าน ยินดีต้อนรับเข้าสู่ห้องพยากรณ์น้องปิ่นแก้ว ใครอยากเช็กดวงพิมพ์ชื่อกับคำถามเข้าคิวได้เลยนะครับ",
+        gift: "ขอบคุณสำหรับของขวัญสุดพิเศษนะครับ ขอให้ร่ำรวยเงินทอง เฮงๆ ปังๆ ตลอดทั้งปีเลยครับ",
+        queue: "ถึงคิวต่อไปแล้วนะครับ เตรียมตัวรับคำพยากรณ์จากไพ่ตองส่องใจได้เลยครับ",
+        bless: "ขอให้สิ่งศักดิ์สิทธิ์คุ้มครอง ดวงเปิดฟ้าเปิด สมหวังในทุกสิ่งที่ตั้งใจนะครับ"
+      };
+      speakText(phrases[type] || phrases.greet);
+    }
+
+    function speakEditedPrediction() {
+      const text = document.getElementById('editablePrediction').value.trim();
+      if (text) speakText(text);
+    }
+
+    function pushEditedToOverlay() {
+      const text = document.getElementById('editablePrediction').value.trim();
+      if (!text) return;
+      syncCurrent(true);
+      triggerSFX('bell');
+    }
+
+    function stopVoice() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function triggerSFX(sfxName) {
+      channel.postMessage({ type: 'PLAY_SFX', sfx: sfxName });
+    }
+
+    function resetOverlay() {
+      currentCards = [];
+      currentCount = 0;
+      document.getElementById('extra14Box').style.display = 'none';
+      document.getElementById('editablePrediction').value = "";
+      renderPreviewCards();
+      stopVoice();
+      channel.postMessage({ type: 'RESET' });
+    }
+
+    /* ระบบประกาศบนจอ & มาสคอต */
+    function sendAnnounce() {
+      const text = document.getElementById('announceText').value.trim();
+      const duration = parseInt(document.getElementById('announceDuration').value, 10);
+      if (!text) return;
+      channel.postMessage({ type: 'ANNOUNCE', text, duration });
+    }
+
+    function quickAnnounce(text) {
+      document.getElementById('announceText').value = text;
+      sendAnnounce();
+    }
+
+    function hideAnnounce() {
+      channel.postMessage({ type: 'HIDE_ANNOUNCE' });
+    }
+
+    function updateMascot() {
+      const src = document.getElementById('mascotSelect').value;
+      const removeWhiteBg = document.getElementById('removeWhiteBgChk').checked;
+      channel.postMessage({ mascotSrc: src, removeWhiteBg });
+    }
+
+    function uploadCustomMascot(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const removeWhiteBg = document.getElementById('removeWhiteBgChk').checked;
+        channel.postMessage({ mascotSrc: e.target.result, removeWhiteBg });
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* ระบบบล็อก & ทดสอบ */
+    function addBlockUser() {
+      const val = document.getElementById('blockInput').value.trim();
+      if (!val || blockedUsers.includes(val)) return;
+      blockedUsers.push(val);
+      localStorage.setItem('pk_blocked', JSON.stringify(blockedUsers));
+      document.getElementById('blockInput').value = "";
+      renderBlockedUsers();
+    }
+
+    function unblockUser(name) {
+      blockedUsers = blockedUsers.filter(u => u !== name);
+      localStorage.setItem('pk_blocked', JSON.stringify(blockedUsers));
+      renderBlockedUsers();
+    }
+
+    function renderBlockedUsers() {
+      document.getElementById('blockCountBadge').innerText = blockedUsers.length;
+      const box = document.getElementById('blockList');
+      if (blockedUsers.length === 0) {
+        box.innerHTML = `<div style="color:var(--text-muted); font-size:0.8rem;">ยังไม่มีรายชื่อที่ถูกบล็อกครับ</div>`;
+        return;
+      }
+      box.innerHTML = blockedUsers.map(u => `
+        <div class="list-item">
+          <b>🚫 ${u}</b>
+          <button class="btn b-success" style="padding:4px 8px; font-size:0.75rem;" onclick="unblockUser('${u}')">ปลดบล็อก</button>
+        </div>
+      `).join('');
+    }
+
+    function simulateIncomingQueue() {
+      const samples = [
+        { name: "@น้องฟ้า_สายมู", type: "ปกติ 3 ใบ", topic: "การงานเดือนนี้จะปังไหม" },
+        { name: "คุณบอย", type: "ส่องใจ 5 ใบ", topic: "ความรักคนคุยปัจจุบัน" }
+      ];
+      const pick = samples[Math.floor(Math.random() * samples.length)];
+      addQueue(pick.name, pick.type, pick.topic, false);
+      alert(`จำลองคิวเข้าใหม่: ${pick.name} (${pick.type})`);
+    }
+
+    function simulateGiftVIP() {
+      addQueue("คุณปุ๊กกี้_VIP (ส่ง Galaxy)", "เจาะลึก 13 ใบ", "ดวงการเงิน & โชคลาภใหญ่", true);
+      triggerSFX('cheer');
+      alert("จำลองรับของขวัญ Galaxy! แซงขึ้นคิวที่ 1 เรียบร้อยครับ");
+    }
+    /* ระบบผู้ดูแล (สร้างคีย์ลูกค้าขาย & เช็กใบอนุญาตผ่าน Google Sheet ออนไลน์) */
+    const DEFAULT_CLOUD_URL = "https://script.google.com/macros/s/AKfycbwcat6w__hNO2tljmpRqVIlIezh0-r9zgcy50sEbaAWmkKewHyDybOnjFgsmZDAwFo/exec";
+
+    function getApiUrl() {
+      return localStorage.getItem('pk_cloud_api') || DEFAULT_CLOUD_URL;
+    }
+
+    function getDeviceId() {
+      let id = localStorage.getItem('pk_device_id');
+      if (!id) {
+        id = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+        localStorage.setItem('pk_device_id', id);
+      }
+      return id;
+    }
+
+    async function callCloudApi(payload) {
+      const url = getApiUrl();
+      if (!url || !url.startsWith('http')) return null;
+      const query = new URLSearchParams(payload).toString();
+      const res = await fetch(`${url}?${query}`);
+      return await res.json();
+    }
+
+    async function generateLicenseKey() {
+      const cust = document.getElementById('licCustName').value.trim() || "ลูกค้าทั่วไป";
+      const contact = document.getElementById('licContact').value.trim() || "-";
+      const days = parseInt(document.getElementById('licDays').value, 10);
+      const price = document.getElementById('licPrice').value || 0;
+
+      const rand = () => Math.random().toString(36).substring(2, 6).toUpperCase();
+      const key = `PK-${rand()}-${rand()}`;
+      const expireTs = Date.now() + days * 86400000;
+      const expireDate = new Date(expireTs).toLocaleDateString('th-TH');
+
+      const res = await callCloudApi({ action: 'add', key, cust, contact, days, price, expireTs, expireDate });
+      if (res && res.ok) {
+        document.getElementById('licCustName').value = "";
+        renderLicenses();
+        alert(`✅ บันทึกขึ้น Google Sheet สำเร็จ!\nรหัสคีย์ลูกค้า: ${key}\nหมดอายุ: ${expireDate}`);
+      } else {
+        alert("⚠️ เชื่อมต่อ Google Sheet ไม่สำเร็จ กรุณาเช็กอินเทอร์เน็ตครับ");
+      }
+    }
+
+    async function toggleLicenseActive(key) {
+      await callCloudApi({ action: 'toggle', key });
+      renderLicenses();
+    }
+
+    async function resetLicenseDevice(key) {
+      await callCloudApi({ action: 'resetDevice', key });
+      alert(`ปลดล็อกเครื่องให้คีย์ ${key} เรียบร้อย ลูกค้าล็อกอินเครื่องใหม่ได้เลยครับ`);
+      renderLicenses();
+    }
+
+    async function renderLicenses() {
+      const box = document.getElementById('licenseTableBox');
+      box.innerHTML = `<div style="color:var(--text-muted); font-size:0.8rem;">⏳ กำลังโหลดข้อมูลจาก Google Sheet...</div>`;
+      const res = await callCloudApi({ action: 'list' });
+      if (!res || !res.ok) {
+        box.innerHTML = `<div style="color:var(--text-muted); font-size:0.8rem;">ไม่สามารถโหลดข้อมูลได้ กรุณากดรีเฟรช</div>`;
+        return;
+      }
+      document.getElementById('licTotalCount').innerText = res.list.length;
+      box.innerHTML = res.list.map(lic => `
+        <div class="list-item">
+          <div>
+            <b style="color:var(--accent);">${lic.key}</b> — ${lic.cust} (${lic.contact})<br>
+            <span style="font-size:0.75rem; color:var(--text-muted);">
+              ${lic.days} วัน | ${lic.price} บ. | หมดอายุ: ${lic.expireDate} | เครื่อง: ${lic.device} | ${lic.active ? '🟢 ใช้งานได้' : '🔴 ระงับ'}
+            </span>
+          </div>
+          <div style="display:flex; gap:4px;">
+            <button class="btn b-soft" style="padding:4px 8px; font-size:0.72rem;" onclick="resetLicenseDevice('${lic.key}')">รีเซ็ตเครื่อง</button>
+            <button class="btn b-danger" style="padding:4px 8px; font-size:0.72rem;" onclick="toggleLicenseActive('${lic.key}')">${lic.active ? 'ระงับ' : 'เปิดใช้'}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveCloudConfig() {
+      const url = document.getElementById('cloudApiUrl').value.trim();
+      localStorage.setItem('pk_cloud_api', url);
+      alert("บันทึกลิงก์ Google Sheet เรียบร้อยครับ!");
+      renderLicenses();
+    }
+
+    async function verifyLicenseGate() {
+      const rawInput = document.getElementById('gateKeyInput').value.trim();
+      if (rawInput === 'dome28jo0619') {
+        localStorage.setItem('pk_verified_key', rawInput);
+        localStorage.setItem('pk_role', 'admin');
+        document.getElementById('licenseGate').style.display = 'none';
+        applyRoleUI('admin');
+        renderLicenses();
+        return;
+      }
+
+      const res = await callCloudApi({ action: 'verify', key: rawInput, deviceId: getDeviceId() });
+      if (res && res.ok) {
+        localStorage.setItem('pk_verified_key', rawInput.toUpperCase());
+        localStorage.setItem('pk_role', 'customer');
+        document.getElementById('licenseGate').style.display = 'none';
+        applyRoleUI('customer');
+        alert(`ยินดีต้อนรับคุณ ${res.customer} (ใช้งานได้ถึงวันที่ ${res.expireDate})`);
+      } else {
+        alert(res && res.msg ? `❌ ${res.msg}` : "❌ รหัสคีย์ไม่ถูกต้องหรือยังไม่ได้เชื่อมต่อเซิร์ฟเวอร์");
+      }
+    }
+
+    function applyRoleUI(role) {
+      const adminBtn = document.querySelector("button[onclick*='tab-admin']");
+      if (adminBtn) adminBtn.style.display = (role === 'admin') ? 'flex' : 'none';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderQueue();
+      renderBlockedUsers();
+      const savedCloud = getApiUrl();
+      if (savedCloud && savedCloud.startsWith('http')) {
+        document.getElementById('cloudApiUrl').value = savedCloud;
+      }
+
+      const verified = localStorage.getItem('pk_verified_key');
+      const role = localStorage.getItem('pk_role') || 'customer';
+      if (!verified) {
+        document.getElementById('licenseGate').style.display = 'flex';
+      } else {
+        applyRoleUI(role);
+        if (role === 'admin') renderLicenses();
+      }
+    });
+  </script>
+</body>
+</html>
+
+
+
