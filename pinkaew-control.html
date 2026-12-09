@@ -940,13 +940,32 @@
 
     let currentTtsAudio = null;
 
-    function playNextChunk(profile, isMale) {
+     function playNextChunk(profile, isMale, retryCount = 0) {
       if (speechQueue.length === 0) {
         isSpeakingQueue = false;
         return;
       }
       isSpeakingQueue = true;
+
+      const allVoices = window.speechSynthesis.getVoices();
+      // รอให้เบราว์เซอร์บนลิงก์ GitHub โหลดรายชื่อเสียงเสร็จก่อน (สูงสุด 10 รอบ = 2 วินาที)
+      if (allVoices.length === 0 && retryCount < 10) {
+        setTimeout(() => playNextChunk(profile, isMale, retryCount + 1), 200);
+        return;
+      }
+
       const chunk = speechQueue.shift();
+      const utter = new SpeechSynthesisUtterance(chunk);
+      utter.lang = 'th-TH';
+
+      const thVoices = allVoices.filter(v => /th/i.test(v.lang) || /thai|niwat|premwadee/i.test(v.name));
+      if (thVoices.length > 0) {
+        const maleVoice = thVoices.find(v => /niwat|male|man|ชาย/i.test(v.name));
+        const femaleVoice = thVoices.find(v => /premwadee|female|woman|หญิง/i.test(v.name));
+        if (isMale && maleVoice) utter.voice = maleVoice;
+        else if (!isMale && femaleVoice) utter.voice = femaleVoice;
+        else utter.voice = thVoices[0];
+      }
 
       const presets = {
         m10: { pitch: 1.55, rate: 1.10 },
@@ -958,56 +977,21 @@
         f30: { pitch: 1.05, rate: 0.96 },
         f50: { pitch: 0.72, rate: 0.85 }
       };
+
       const cfg = presets[profile] || presets.f10;
+      utter.pitch = cfg.pitch;
+      utter.rate = cfg.rate;
 
-      const allVoices = window.speechSynthesis.getVoices();
-      const thVoices = allVoices.filter(v => /th/i.test(v.lang) || /thai|niwat|premwadee/i.test(v.name));
+      utter.onend = () => playNextChunk(profile, isMale, 0);
+      utter.onerror = () => playNextChunk(profile, isMale, 0);
 
-      if (thVoices.length > 0) {
-        const utter = new SpeechSynthesisUtterance(chunk);
-        utter.lang = 'th-TH';
-        const maleVoice = thVoices.find(v => /niwat|male|man|ชาย/i.test(v.name));
-        const femaleVoice = thVoices.find(v => /premwadee|female|woman|หญิง/i.test(v.name));
-        if (isMale && maleVoice) utter.voice = maleVoice;
-        else if (!isMale && femaleVoice) utter.voice = femaleVoice;
-        else utter.voice = thVoices[0];
-
-        utter.pitch = cfg.pitch;
-        utter.rate = cfg.rate;
-        utter.onend = () => playNextChunk(profile, isMale);
-        utter.onerror = () => playOnlineThaiVoice(chunk, cfg.rate, profile, isMale);
-        window.speechSynthesis.speak(utter);
-      } else {
-        playOnlineThaiVoice(chunk, cfg.rate, profile, isMale);
-      }
-    }
-
-     function playOnlineThaiVoice(text, rate, profile, isMale) {
-      if (currentTtsAudio) {
-        currentTtsAudio.pause();
-        currentTtsAudio = null;
-      }
-      const q = encodeURIComponent(text);
-      const url1 = `https://streamelements.com{q}`;
-      const url2 = `https://longdo.com{q}&lang=th`;
-
-      currentTtsAudio = new Audio(url1);
-      currentTtsAudio.playbackRate = Math.min(Math.max(rate, 0.88), 1.15);
-      currentTtsAudio.onended = () => playNextChunk(profile, isMale);
-      currentTtsAudio.onerror = () => {
-        currentTtsAudio = new Audio(url2);
-        currentTtsAudio.onended = () => playNextChunk(profile, isMale);
-        currentTtsAudio.onerror = () => playNextChunk(profile, isMale);
-        currentTtsAudio.play().catch(() => playNextChunk(profile, isMale));
-      };
-      currentTtsAudio.play().catch(() => currentTtsAudio.onerror());
+      window.speechSynthesis.speak(utter);
     }
 
     if ('speechSynthesis' in window) {
       window.speechSynthesis.getVoices();
       window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
-
 
     // โหลดรายชื่อเสียงภาษาไทยล่วงหน้าทันทีที่เปิดหน้าเว็บ
     if ('speechSynthesis' in window) {
