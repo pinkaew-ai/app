@@ -455,8 +455,19 @@
           </div>
         </div>
       </div>
+      
       <!-- แท็บ 8: ผู้ดูแล (สร้างคีย์ขายลูกค้า & เชื่อม Cloud) -->
       <div id="tab-admin" class="tab-panel">
+                <div class="card" style="border:1px solid #86efac; background:#f0fdf4; margin-bottom:12px;">
+          <h3 style="color:#15803d; margin-bottom:6px;">🚀 ลิงก์ส่งให้ลูกค้า &amp; ข้อความส่งมอบงาน (1 คลิก)</h3>
+          <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
+            <input type="text" id="publicAppUrl" value="https://pinkaew-ai.github.io/app/pinkaew-control.html" readonly style="background:#fff; color:#0f172a; font-weight:600;">
+            <button class="btn b-primary" style="background:#16a34a; white-space:nowrap;" onclick="copyTextQuick(document.getElementById('publicAppUrl').value, 'คัดลอกลิงก์เว็บไซต์เรียบร้อย!')">📋 คัดลอกลิงก์</button>
+          </div>
+          <label style="font-size:0.78rem; color:#166534;">ข้อความสำเร็จรูปสำหรับส่งให้ลูกค้าในแชท (อัปเดตอัตโนมัติเมื่อสร้างคีย์หรือกดปุ่มก๊อปปี้ด้านล่าง):</label>
+          <textarea id="customerDeliveryBox" rows="5" style="width:100%; margin-top:4px; font-size:0.8rem; background:#fff; border:1px solid #bbf7d0; border-radius:8px; padding:8px;" readonly>กดสร้างคีย์ลูกค้าด้านล่าง หรือกดปุ่ม "📋 ก๊อปปี้ส่งลูกค้า" ในตาราง ระบบจะสร้างข้อความพร้อมลิงก์และรหัสคีย์ให้ตรงนี้ทันทีครับ</textarea>
+          <button class="btn b-primary" style="background:#0f766e; width:100%; margin-top:6px;" onclick="copyTextQuick(document.getElementById('customerDeliveryBox').value, 'คัดลอกข้อความพร้อมลิงก์และคีย์เรียบร้อย นำไปวางส่งใน LINE ได้เลยครับ!')">📋 คัดลอกข้อความทั้งหมดส่งให้ลูกค้า</button>
+        </div>
         <div class="card">
           <h3>👑 ผู้ดูแลระบบ: สร้างคีย์ใบอนุญาตขายลูกค้า (SaaS License)</h3>
           <div class="grid-3">
@@ -1081,6 +1092,25 @@
       const res = await fetch(`${url}?${query}`);
       return await res.json();
     }
+    function copyTextQuick(text, msg) {
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(() => alert(`✅ ${msg}`));
+    }
+
+      function buildDeliveryMessage(cust, key, days, expireDate) {
+      const appUrl = document.getElementById('publicAppUrl')?.value || "https://pinkaew-ai.github.io/app/pinkaew-control.html";
+            let cleanDate = String(expireDate).split('T')[0];
+      if (cleanDate.includes('-')) {
+        const p = cleanDate.split('-');
+        let y = parseInt(p[0], 10);
+        if (y > 2600) y -= 543;
+        cleanDate = `${p[2]}/${p[1]}/${y}`;
+      }
+      const msg = `🔮 ขอบคุณคุณ ${cust} ที่ไว้วางใจใช้งานระบบ "น้องปิ่นแก้วพยากรณ์ AI" ครับ!\n\n🔗 ลิงก์เข้าใช้งานระบบ:\n${appUrl}\n\n🔑 รหัสคีย์ของคุณ: ${key}\n⏳ แพ็กเกจ: ${days} วัน (ใช้งานได้ถึงวันที่ ${cleanDate} | ล็อก 1 เครื่อง)\n\n📌 วิธีเริ่มต้นใช้งาน (3 ขั้นตอนง่ายๆ):\n1. เปิดลิงก์ด้านบนผ่านเบราว์เซอร์ Microsoft Edge หรือ Google Chrome ในคอมพิวเตอร์\n2. นำรหัสคีย์ด้านบนมากรอกเพื่อปลดล็อกเข้าใช้งาน\n3. กดปุ่ม "เปิดจอไลฟ์ (Overlay)" มุมขวาบน เพื่อดึงหน้าจอไพ่ไปซ้อนใน OBS / TikTok Live Studio ได้ทันทีครับ!`;
+      const box = document.getElementById('customerDeliveryBox');
+      if (box) box.value = msg;
+      return msg;
+    }
 
     async function generateLicenseKey() {
       const cust = document.getElementById('licCustName').value.trim() || "ลูกค้าทั่วไป";
@@ -1096,8 +1126,10 @@
       const res = await callCloudApi({ action: 'add', key, cust, contact, days, price, expireTs, expireDate });
       if (res && res.ok) {
         document.getElementById('licCustName').value = "";
+        const msg = buildDeliveryMessage(cust, key, days, expireDate);
+        navigator.clipboard?.writeText(msg);
         renderLicenses();
-        alert(`✅ บันทึกขึ้น Google Sheet สำเร็จ!\nรหัสคีย์ลูกค้า: ${key}\nหมดอายุ: ${expireDate}`);
+        alert(`✅ สร้างคีย์และคัดลอกข้อความส่งลูกค้าให้แล้ว!\nรหัสคีย์: ${key}\n(นำไปกดวาง Ctrl+V ส่งให้ลูกค้าในแชทได้ทันทีครับ)`);
       } else {
         alert("⚠️ เชื่อมต่อ Google Sheet ไม่สำเร็จ กรุณาเช็กอินเทอร์เน็ตครับ");
       }
@@ -1131,7 +1163,8 @@
               ${lic.days} วัน | ${lic.price} บ. | หมดอายุ: ${lic.expireDate} | เครื่อง: ${lic.device} | ${lic.active ? '🟢 ใช้งานได้' : '🔴 ระงับ'}
             </span>
           </div>
-          <div style="display:flex; gap:4px;">
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button class="btn b-primary" style="padding:4px 8px; font-size:0.72rem; background:#0f766e;" onclick="copyTextQuick(buildDeliveryMessage('${lic.cust}', '${lic.key}', '${lic.days}', '${lic.expireDate}'), 'คัดลอกข้อความส่งคุณ ${lic.cust} เรียบร้อย!')">📋 ก๊อปปี้ส่งลูกค้า</button>
             <button class="btn b-soft" style="padding:4px 8px; font-size:0.72rem;" onclick="resetLicenseDevice('${lic.key}')">รีเซ็ตเครื่อง</button>
             <button class="btn b-danger" style="padding:4px 8px; font-size:0.72rem;" onclick="toggleLicenseActive('${lic.key}')">${lic.active ? 'ระงับ' : 'เปิดใช้'}</button>
           </div>
@@ -1139,7 +1172,7 @@
       `).join('');
     }
 
-    function saveCloudConfig() {
+      function saveCloudConfig() {
       const url = document.getElementById('cloudApiUrl').value.trim();
       localStorage.setItem('pk_cloud_api', url);
       alert("บันทึกลิงก์ Google Sheet เรียบร้อยครับ!");
