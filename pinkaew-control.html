@@ -1323,7 +1323,15 @@
             "            }",
             "        });",
             "    };",
-            "",
+            "    wss.on('connection', ws => {",
+            "        ws.on('message', message => {",
+            "            wss.clients.forEach(client => {",
+            "                if (client !== ws && client.readyState === WebSocket.OPEN) {",
+            "                    client.send(message.toString());",
+            "                }",
+            "            });",
+            "        });",
+            "    });",
             "    tiktok.on('chat', data => {",
             "        console.log(data.nickname + ': ' + data.comment);",
             "        broadcast({ type: 'chat', uniqueId: data.uniqueId, nickname: data.nickname, comment: data.comment });",
@@ -1366,7 +1374,19 @@
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 }
-   
+/* สะพานส่งสัญญาณไพ่ผ่าน Google Apps Script */
+const GAS_CONTROL_API = ['https://', 'script.', 'google.', 'com/macros/s/', 'AKfycbwcat6w__hNO2tljmpRqVIlIezh0-r9zgcy50sEbaAWmkKewHyDybOnjFgsmZDAwFo', '/exec'].join('');
+const origPostMessage = channel.postMessage.bind(channel);
+
+channel.postMessage = function(msg) {
+    origPostMessage(msg);
+    const currentRoom = 'pinkaew_default';
+    fetch(GAS_CONTROL_API, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'saveLive', room: currentRoom, payload: msg })
+    }).catch(() => {});
+};
+
   </script>
 </body>
 </html>

@@ -372,6 +372,26 @@
         }
       }
     };
+/* สะพานรับสัญญาณไพ่ผ่าน Google Apps Script */
+const GAS_LIVE_API = ['https://', 'script.', 'google.', 'com/macros/s/', 'AKfycbwcat6w__hNO2tljmpRqVIlIezh0-r9zgcy50sEbaAWmkKewHyDybOnjFgsmZDAwFo', '/exec'].join('');
+const overlayRoomId = new URLSearchParams(window.location.search).get('room') || 'pinkaew_default';
+let lastLivePacketId = 0;
+
+setInterval(async () => {
+    try {
+        const res = await fetch(GAS_LIVE_API, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'getLive', room: overlayRoomId })
+        });
+        const packet = await res.json();
+        if (packet && packet.id && packet.id !== lastLivePacketId) {
+            lastLivePacketId = packet.id;
+            if (packet.payload && channel.onmessage) {
+                channel.onmessage({ data: packet.payload });
+            }
+        }
+    } catch (e) {}
+}, 1200);
   </script>
 </body>
 </html>
