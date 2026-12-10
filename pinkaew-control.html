@@ -1381,13 +1381,11 @@ const origPostMessage = channel.postMessage.bind(channel);
 channel.postMessage = function(msg) {
     origPostMessage(msg);
     const currentRoom = 'pinkaew_default';
-    fetch(GAS_CONTROL_API, {
-        method: 'POST',
-      mode: 'no-cors',
-  
-        body: JSON.stringify({ action: 'saveLive', room: currentRoom, payload: msg })
-    }).catch(() => {});
+    const url = GAS_CONTROL_API + '?action=saveLive&room=' + encodeURIComponent(currentRoom) + '&payload=' + encodeURIComponent(JSON.stringify(msg)) + '&t=' + Date.now();
+    const img = new Image();
+    img.src = url;
 };
+
 
   </script>
 </body>
