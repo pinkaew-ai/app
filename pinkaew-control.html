@@ -1383,6 +1383,8 @@ channel.postMessage = function(msg) {
     const currentRoom = 'pinkaew_default';
     fetch(GAS_CONTROL_API, {
         method: 'POST',
+      mode: 'no-cors',
+  
         body: JSON.stringify({ action: 'saveLive', room: currentRoom, payload: msg })
     }).catch(() => {});
 };

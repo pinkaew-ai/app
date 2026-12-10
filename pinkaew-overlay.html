@@ -379,10 +379,7 @@ let lastLivePacketId = 0;
 
 setInterval(async () => {
     try {
-        const res = await fetch(GAS_LIVE_API, {
-            method: 'POST',
-            body: JSON.stringify({ action: 'getLive', room: overlayRoomId })
-        });
+        const res = await fetch(GAS_LIVE_API + '?action=getLive&room=' + encodeURIComponent(overlayRoomId));
         const packet = await res.json();
         if (packet && packet.id && packet.id !== lastLivePacketId) {
             lastLivePacketId = packet.id;
@@ -392,6 +389,7 @@ setInterval(async () => {
         }
     } catch (e) {}
 }, 1200);
+
   </script>
 </body>
 </html>
