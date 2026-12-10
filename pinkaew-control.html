@@ -515,7 +515,7 @@
             <input type="text" id="cloudApiUrl" placeholder="https://google.com..." style="margin:0; flex:1;" />
             <button class="btn b-soft" onclick="saveCloudConfig()">💾 บันทึกลิงก์</button>
           </div>
-          <p style="font-size:0.78rem; color:var(--text-muted); margin:6px 0 0 0;">* คีย์ผู้ดูแลหลัก (Master Key) สำหรับเข้าใช้งานเครื่องแอดมินตลอดชีพ: <b>PK-ADMIN-8888</b></p>
+* ระบบตรวจสอบสิทธิ์ผู้ดูแลผ่าน Google Cloud Server อัตโนมัติ
         </div>
       </div>
 
@@ -541,7 +541,7 @@
       <div style="font-size:2.4rem; margin-bottom:6px;">🌸</div>
       <h2 style="margin:0 0 6px 0; color:var(--accent);">น้องปิ่นแก้วพยากรณ์ V8 Pro</h2>
       <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">กรุณากรอกคีย์ใบอนุญาต (License Key) เพื่อเข้าใช้งานระบบ</p>
-      <input type="text" id="gateKeyInput" placeholder="เช่น PK-XXXX-XXXX หรือ PK-ADMIN-8888" style="text-align:center; font-weight:700; letter-spacing:1px;" />
+      <input type="text" id="gateKeyInput" placeholder="กรอกรหัสคีย์ เช่น PK-XXXX-XXXX" style="text-align:center; font-weight:700; letter-spacing:1px;" />
       <button class="btn b-primary" style="width:100%; padding:10px; font-size:0.95rem;" onclick="verifyLicenseGate()">🔓 ยืนยันคีย์เข้าใช้งาน</button>
     </div>
   </div>
@@ -1226,11 +1226,14 @@
       alert("บันทึกลิงก์ Google Sheet เรียบร้อยครับ!");
       renderLicenses();
     }
-
     async function verifyLicenseGate() {
       const rawInput = document.getElementById('gateKeyInput').value.trim();
-      if (rawInput === 'dome28jo0619') {
-        localStorage.setItem('pk_verified_key', rawInput);
+      if (!rawInput) return;
+
+      // 1. ตรวจสอบสิทธิ์ผู้ดูแลระบบผ่าน Google Server (ปลอดภัย 100% ไม่มีรหัสฝังในหน้าเว็บ)
+      const adminRes = await callCloudApi({ action: 'checkAdmin', key: rawInput });
+      if (adminRes && adminRes.ok) {
+        localStorage.setItem('pk_verified_key', 'ADMIN_VERIFIED');
         localStorage.setItem('pk_role', 'admin');
         document.getElementById('licenseGate').style.display = 'none';
         applyRoleUI('admin');
@@ -1238,6 +1241,7 @@
         return;
       }
 
+      // 2. ตรวจสอบคีย์ลูกค้าทั่วไป (PK-XXXX-XXXX)
       const res = await callCloudApi({ action: 'verify', key: rawInput, deviceId: getDeviceId() });
       if (res && res.ok) {
         localStorage.setItem('pk_verified_key', rawInput.toUpperCase());
@@ -1249,6 +1253,7 @@
         alert(res && res.msg ? `❌ ${res.msg}` : "❌ รหัสคีย์ไม่ถูกต้องหรือยังไม่ได้เชื่อมต่อเซิร์ฟเวอร์");
       }
     }
+
 
     function applyRoleUI(role) {
       const adminBtn = document.querySelector("button[onclick*='tab-admin']");
