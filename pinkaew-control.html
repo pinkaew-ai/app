@@ -1374,16 +1374,40 @@
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 }
-/* สะพานส่งสัญญาณไพ่ผ่าน Google Apps Script */
+/* สะพานส่งสัญญาณไพ่ผ่าน Google Apps Script (ทะลุ CORS 100% ด้วย Hidden Form) */
 const GAS_CONTROL_API = ['https://', 'script.', 'google.', 'com/macros/s/', 'AKfycbwcat6w__hNO2tljmpRqVIlIezh0-r9zgcy50sEbaAWmkKewHyDybOnjFgsmZDAwFo', '/exec'].join('');
 const origPostMessage = channel.postMessage.bind(channel);
 
 channel.postMessage = function(msg) {
     origPostMessage(msg);
-    fetch(GAS_CONTROL_API, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'saveLive', room: 'pinkaew_default', payload: msg })
-    }).catch(() => {});
+    let iframe = document.getElementById('gas_hidden_target');
+    if (!iframe) {
+        iframe = document.createElement('iframe');
+        iframe.id = 'gas_hidden_target';
+        iframe.name = 'gas_hidden_target';
+        iframe.style.display = 'none';
+        document.body.appendChild(iframe);
+    }
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = GAS_CONTROL_API;
+    form.target = 'gas_hidden_target';
+
+    const fields = {
+        action: 'saveLive',
+        room: 'pinkaew_default',
+        payload: JSON.stringify(msg)
+    };
+    for (const key in fields) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = key;
+        input.value = fields[key];
+        form.appendChild(input);
+    }
+    document.body.appendChild(form);
+    form.submit();
+    form.remove();
 };
 
 
