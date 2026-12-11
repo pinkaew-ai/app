@@ -1380,9 +1380,10 @@ const origPostMessage = channel.postMessage.bind(channel);
 
 channel.postMessage = function(msg) {
     origPostMessage(msg);
+    const currentRoom = localStorage.getItem('pinkaew_license_key') || 'pinkaew_default';
     const formData = new URLSearchParams();
     formData.append('action', 'saveLive');
-    formData.append('room', 'pinkaew_default');
+    formData.append('room', currentRoom);
     formData.append('payload', JSON.stringify(msg));
     navigator.sendBeacon(GAS_CONTROL_API, formData);
 };
