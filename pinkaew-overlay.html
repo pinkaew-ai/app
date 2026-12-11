@@ -373,8 +373,7 @@
       }
     };
 /* สะพานรับสัญญาณไพ่ผ่าน Google Apps Script */
-const GAS_CONTROL_API = ['https://', 'script.', 'google.', 'com/macros/s/', 'AKfycbyVlo5FRwby68fZkOhHdLyjA6rtBSEREFErbAkkRyS2VZTyUQxEtcCGlloqfu410-U', '/exec'].join('');
-const overlayRoomId = new URLSearchParams(window.location.search).get('room') || 'pinkaew_default';
+const GAS_LIVE_API = ['https://', 'script.', 'google.', 'com/macros/s/', 'AKfycbyVlo5FRwby68fZkOhHdLyjA6rtBSEREFErbAkkRyS2VZTyUQxEtcCGlloqfu410-U', '/exec'].join('');
 let lastLivePacketId = 0;
 
 setInterval(async () => {

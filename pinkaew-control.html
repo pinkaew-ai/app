@@ -1375,9 +1375,7 @@
     URL.revokeObjectURL(url);
 }
 /* สะพานส่งสัญญาณไพ่ผ่าน Google Apps Script (ทะลุ CORS 100% ด้วย Hidden Form) */
-const GAS_CONTROL_API = ['https://', 'script.', 'google.', 'com/macros/s/', 'AKfycbwcat6w__hNO2tljmpRqVIlIezh0-r9zgcy50sEbaAWmkKewHyDybOnjFgsmZDAwFo', '/exec'].join('');
-const origPostMessage = channel.postMessage.bind(channel);
-
+const GAS_CONTROL_API = ['https://', 'script.', 'google.', 'com/macros/s/', 'AKfycbyVlo5FRwby68fZkOhHdLyjA6rtBSEREFErbAkkRyS2VZTyUQxEtcCGlloqfu410-U', '/exec'].join('');
 channel.postMessage = function(msg) {
     origPostMessage(msg);
     let iframe = document.getElementById('gas_hidden_target');
