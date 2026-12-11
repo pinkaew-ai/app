@@ -387,7 +387,7 @@ setInterval(async () => {
                 channel.onmessage({ data: packet.payload });
             }
         }
-    } catch (e) {}
+  } catch (e) { document.getElementById('predText').innerText = 'Error: ' + e.message; }
 }, 1500);
 
   </script>
