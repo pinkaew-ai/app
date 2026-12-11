@@ -372,28 +372,23 @@
         }
       }
     };
-/* สะพานรับสัญญาณไพ่ผ่าน Google Apps Script (JSONP ทะลุ CORS 100%) */
+/* สะพานรับสัญญาณไพ่ผ่าน Google Apps Script */
 const GAS_LIVE_API = ['https://', 'script.', 'google.', 'com/macros/s/', 'AKfycbwcat6w__hNO2tljmpRqVIlIezh0-r9zgcy50sEbaAWmkKewHyDybOnjFgsmZDAwFo', '/exec'].join('');
 const overlayRoomId = new URLSearchParams(window.location.search).get('room') || 'pinkaew_default';
 let lastLivePacketId = 0;
 
-window.onPinkaewLivePacket = function(packet) {
-    if (packet && packet.id && packet.id !== lastLivePacketId) {
-        lastLivePacketId = packet.id;
-        if (packet.payload && channel.onmessage) {
-            channel.onmessage({ data: packet.payload });
+setInterval(async () => {
+    try {
+        const res = await fetch(GAS_LIVE_API + '?action=getLive&room=' + encodeURIComponent(overlayRoomId) + '&t=' + Date.now());
+        const packet = await res.json();
+        if (packet && packet.id && packet.id !== lastLivePacketId) {
+            lastLivePacketId = packet.id;
+            if (packet.payload && channel.onmessage) {
+                channel.onmessage({ data: packet.payload });
+            }
         }
-    }
-};
-
-setInterval(() => {
-    const oldScript = document.getElementById('gas-live-script');
-    if (oldScript) oldScript.remove();
-    const s = document.createElement('script');
-    s.id = 'gas-live-script';
-    s.src = GAS_LIVE_API + '?action=getLive&room=' + encodeURIComponent(overlayRoomId) + '&callback=onPinkaewLivePacket&t=' + Date.now();
-    document.body.appendChild(s);
-}, 1200);
+    } catch (e) {}
+}, 1500);
 
   </script>
 </body>
